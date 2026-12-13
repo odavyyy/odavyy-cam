@@ -147,7 +147,7 @@ Na tela do servidor você escolhe:
 - **Qualidade:** HD ou econômica, com quantos dias cabem em cada uma. Na câmera testada, a HD gasta de 4 a 5 GB por dia e a econômica cerca de 1 GB.
 - **Ver gravações:** por dia e horário, tocando direto do servidor, sem baixar.
 
-O gravador sempre deixa 5 GB livres no disco. Quem já tinha o servidor precisa copiar o `gravar.py` novo para ele para ter a qualidade, a lista por dia e o avanço do vídeo.
+O gravador sempre deixa 5 GB livres no disco. Quem já tinha o servidor precisa copiar o `gravar.py` novo para ele para ter a qualidade e todos os dias na lista.
 
 O servidor usa só a rede de casa, sem criptografia, inclusive quando recebe a senha da câmera. Não abra a porta dele no roteador.
 

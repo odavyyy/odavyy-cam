@@ -32,7 +32,7 @@ class TelaVideos extends StatefulWidget {
   const TelaVideos({super.key, required this.config, required this.atual});
   final Config config;
 
-  /// Gravador atual: lista todos os dias e deixa avançar o vídeo.
+  /// Gravador atual: lista todos os dias.
   final bool atual;
 
   @override
@@ -134,7 +134,7 @@ class _TelaVideosState extends State<TelaVideos> {
                 if (!widget.atual)
                   const Padding(
                     padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
-                    child: Text('O gravador deste servidor é antigo: só mostra as últimas horas e não deixa avançar o vídeo. '
+                    child: Text('O gravador deste servidor é antigo: só mostra as últimas horas. '
                         'Atualize o gravador nele.', style: TextStyle(color: Cores.apagado)),
                   ),
                 if (_dias.isNotEmpty)

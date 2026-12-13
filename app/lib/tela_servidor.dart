@@ -32,7 +32,7 @@ class _TelaServidorState extends State<TelaServidor> {
   bool get _conectado => _cfg.servidorHost.isNotEmpty;
   ServidorGravacao get _servidor => ServidorGravacao(_cfg.servidorHost, _cfg.servidorCodigo);
 
-  /// Gravador novo: tem qualidade, lista por dia e deixa avançar o vídeo.
+  /// Gravador novo: tem qualidade e lista por dia.
   bool get _atual => (_estado?['versao'] as num? ?? 0) >= 2;
 
   static const _demo = {
