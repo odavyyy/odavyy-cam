@@ -96,6 +96,8 @@ class _ExtrasState extends State<Extras> {
   Timer? _denovo;
   bool _mudei = false; // o som ao vivo foi calado por aqui e precisa voltar
   Timer? _sireneAte;
+  Sirene? _uivo;
+  bool _ligandoSirene = false;
   bool _luzLigada = false, _infraLigado = false, _ocupado = false;
 
   Config get _cfg => widget.config;
@@ -195,7 +197,10 @@ class _ExtrasState extends State<Extras> {
     _sireneAte = null;
     if (mounted) setState(() {});
     if (modoDemo) return;
+    final uivo = _uivo;
+    _uivo = null;
     try {
+      await uivo?.parar();
       await _naCamera((d) => d.sirene(false));
     } on Object catch (e) {
       widget.aoAvisar('Não consegui desligar a sirene: ${_motivo(e)}');
@@ -204,15 +209,33 @@ class _ExtrasState extends State<Extras> {
 
   Future<void> _sirene() async {
     if (_sireneAte != null) return _pararSirene();
+    if (_ligandoSirene) return;
     final sim = await confirmarSirene(context);
-    if (!sim || !mounted) return;
+    if (!sim || !mounted || _ligandoSirene) return;
+    setState(() => _ligandoSirene = true);
     try {
-      if (!modoDemo && !await _naCamera((d) => d.sirene(true))) throw DvripErro('a câmera recusou');
-      if (!mounted) return;
-      setState(() => _sireneAte = Timer(const Duration(seconds: 30), _pararSirene));
+      if (!modoDemo) {
+        // o som vai pelo alto-falante; o alarme da própria câmera pode estar mudo nas configurações dela
+        if (_tem!.falar) _uivo = await Sirene.ligar(_cfg);
+        if (_tem!.sirene) {
+          final aceitou = await _naCamera((d) => d.sirene(true));
+          if (!aceitou && _uivo == null) throw DvripErro('a câmera recusou');
+        }
+      }
+      if (!mounted) {
+        await _uivo?.parar();
+        return;
+      }
+      _sireneAte = Timer(const Duration(seconds: 30), _pararSirene);
     } on Object catch (e) {
-      widget.aoAvisar('Não consegui disparar: ${_motivo(e)}');
+      // com o som já saindo, a falha é só no alarme da câmera: segue e deixa parar pelo botão
+      if (_uivo != null && mounted) {
+        _sireneAte = Timer(const Duration(seconds: 30), _pararSirene);
+      } else {
+        widget.aoAvisar('Não consegui disparar: ${_motivo(e)}');
+      }
     }
+    if (mounted) setState(() => _ligandoSirene = false);
   }
 
   static const _acesa = 'KeepOpen', _pretoEBranco = 2;
@@ -315,8 +338,9 @@ class _ExtrasState extends State<Extras> {
             ),
           ),
         ),
-      if (tem.sirene)
-        _toque(Icons.campaign_outlined, _sireneAte != null ? 'Parar' : 'Sirene', _sirene, ativo: _sireneAte != null),
+      if (tem.sirene || tem.falar)
+        _toque(Icons.campaign_outlined, _sireneAte != null ? 'Parar' : (_ligandoSirene ? 'Aguarde…' : 'Sirene'), _sirene,
+            ativo: _sireneAte != null),
     ];
     return Column(children: [
       if (som.isNotEmpty) _linha(som),

@@ -6,8 +6,14 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minhas_cameras/config.dart';
 import 'package:minhas_cameras/dvrip.dart';
+import 'package:minhas_cameras/fala.dart';
 
 void main() {
+  test('o uivo sai inteiro e sem estalo entre os pacotes', () {
+    expect(uivo(0, 640), [...uivo(0, 320), ...uivo(320, 320)]);
+    expect(uivo(0, 8000).toSet().length, greaterThan(100));
+  });
+
   test('espera o alto-falante desocupar e avisa quando para', () async {
     var recusas = 2;
     final acoes = <String>[];
