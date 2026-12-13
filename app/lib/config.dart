@@ -38,6 +38,10 @@ class Config {
   /// Volta automática, visita e ronda. Vem tudo desligado.
   Rotina rotina = Rotina();
 
+  /// Como a luz e a visão noturna estavam antes de o botão ligar, para devolver igual.
+  String? luzAntes;
+  int? noiteAntes;
+
   /// Número da posição → nome dado pelo usuário e arquivo da foto.
   final Map<int, String> nomesPosicoes, fotosPosicoes;
 
@@ -97,7 +101,10 @@ class Config {
         senha: j['password'] ?? '',
         portaRtsp: j['rtsp_port'] ?? 554,
         portaDvrip: j['dvrip_port'] ?? 34567,
-      )..rotina = Rotina.de(j['rotina']);
+      )
+        ..rotina = Rotina.de(j['rotina'])
+        ..luzAntes = j['luz_antes']
+        ..noiteAntes = j['noite_antes'];
     } on Exception {
       return Config();
     }
@@ -120,6 +127,8 @@ class Config {
       'posicoes': {for (final e in nomesPosicoes.entries) '${e.key}': e.value},
       'fotos_posicoes': {for (final e in fotosPosicoes.entries) '${e.key}': e.value},
       'rotina': rotina.toJson(),
+      'luz_antes': luzAntes,
+      'noite_antes': noiteAntes,
     }));
   }
 }

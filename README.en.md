@@ -7,9 +7,9 @@
 [Português](README.md) · **English**
 
 <p align="center">
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.en.svg" alt="Download the Android APK (v1.0.2)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.en.svg" alt="Download the Android APK (v1.0.3)" width="330"></a>
   &nbsp;&nbsp;
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.en.svg" alt="Download for Windows (v1.0.2)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.en.svg" alt="Download for Windows (v1.0.3)" width="330"></a>
 </p>
 
 <p align="center">
@@ -33,7 +33,7 @@ with no account, no cloud and no ads. Created by [odavyyy](https://github.com/od
 - Continuous recording on your own server (Windows, Linux or Termux), with downloads from the app
 - In-app updates, only when you ask, verified with SHA-256
 
-- **Talk, siren and light** (when the camera supports them): hold to talk, manual alarm, white light and night vision modes.
+- **Talk, siren and light** (when the camera supports them): hold to talk, manual alarm, one tap white light and infrared, restoring the previous setting when turned off.
 - **Auto return and patrol:** go back to a saved position when idle, look at another one every so often, or cycle through them at night. Only while the app is open.
 
 Talk, siren, light and patrol have not been tested on a real camera yet.

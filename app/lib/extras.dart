@@ -13,7 +13,7 @@ String _motivo(Object e) => e is DvripErro ? e.mensagem : 'não consegui falar c
 
 typedef _Recursos = ({bool falar, bool sirene, bool luz});
 
-/// Falar, sirene e luz. Cada botão só aparece se o modelo tiver o recurso.
+/// Falar, sirene, luz e infravermelho. Cada botão só aparece se o modelo tiver o recurso.
 class Extras extends StatefulWidget {
   const Extras({super.key, required this.config, required this.principal, required this.aoAvisar});
   final Config config;
@@ -37,6 +37,7 @@ class _ExtrasState extends State<Extras> {
   Timer? _denovo;
   bool _som = false;
   Timer? _sireneAte;
+  bool _luzLigada = false, _infraLigado = false, _ocupado = false;
 
   Config get _cfg => widget.config;
 
@@ -64,7 +65,9 @@ class _ExtrasState extends State<Extras> {
     try {
       _lido ??= await _naCamera((d) => d.recursos());
       _lidoDe = _cfg.host;
-      if (mounted) setState(() => _tem = _lido);
+      if (!mounted) return;
+      setState(() => _tem = _lido);
+      await _lerLuzes();
     } on Object catch (e) {
       // senha recusada: insistir faria a câmera bloquear o aparelho
       if (e is DvripErro && e.login) return;
@@ -147,12 +150,60 @@ class _ExtrasState extends State<Extras> {
     }
   }
 
-  void _luzes() => showModalBottomSheet<void>(
-        context: context,
-        showDragHandle: true,
-        isScrollControlled: true,
-        builder: (_) => _Luzes(temLuz: _tem!.luz, naCamera: _naCamera),
-      );
+  static const _acesa = 'KeepOpen', _pretoEBranco = 2;
+
+  /// Se a luz ou o infravermelho já estavam ligados (por este ou por outro aparelho).
+  Future<void> _lerLuzes() async {
+    await _naCamera((d) async {
+      final luz = _tem!.luz ? await d.modoLuz() : null;
+      final noite = await d.visaoNoturna();
+      if (mounted) {
+        setState(() {
+          _luzLigada = luz == _acesa;
+          _infraLigado = noite == _pretoEBranco;
+        });
+      }
+    });
+  }
+
+  /// Liga na hora; apertando de novo, devolve o que a câmera estava usando antes.
+  Future<void> _alternar({required bool infra}) async {
+    if (_ocupado) return;
+    final ligar = !(infra ? _infraLigado : _luzLigada);
+    setState(() => _ocupado = true);
+    try {
+      if (!modoDemo) {
+        await _naCamera((d) async {
+          bool ok;
+          if (infra) {
+            if (ligar) {
+              final antes = await d.visaoNoturna();
+              if (antes != _pretoEBranco) _cfg.noiteAntes = antes;
+              // guarda antes de mudar: se o app fechar, ainda dá para desfazer
+              await _cfg.salvar();
+              ok = await d.mudarVisaoNoturna(_pretoEBranco);
+            } else {
+              ok = await d.mudarVisaoNoturna(_cfg.noiteAntes ?? (_tem!.luz ? 3 : 0));
+            }
+          } else {
+            if (ligar) {
+              final antes = await d.modoLuz();
+              if (antes != _acesa) _cfg.luzAntes = antes;
+              await _cfg.salvar();
+              ok = await d.mudarLuz(_acesa);
+            } else {
+              ok = await d.mudarLuz(_cfg.luzAntes ?? 'Intelligent');
+            }
+          }
+          if (!ok) throw DvripErro('a câmera recusou');
+        });
+      }
+      infra ? _infraLigado = ligar : _luzLigada = ligar;
+    } on Object catch (e) {
+      widget.aoAvisar('Não consegui ${ligar ? 'ligar' : 'desligar'}: ${_motivo(e)}');
+    }
+    if (mounted) setState(() => _ocupado = false);
+  }
 
   Widget _botao(IconData icone, String texto, {bool ativo = false}) => Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
@@ -168,11 +219,24 @@ class _ExtrasState extends State<Extras> {
         ]),
       );
 
+  Widget _toque(IconData icone, String texto, VoidCallback aoTocar, {bool ativo = false}) => InkWell(
+        onTap: aoTocar,
+        borderRadius: BorderRadius.circular(8),
+        child: _botao(icone, texto, ativo: ativo),
+      );
+
+  Widget _linha(List<Widget> botoes) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(children: [
+          for (final (i, b) in botoes.indexed) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: b)],
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) {
     final tem = _tem;
     if (tem == null) return const SizedBox();
-    final botoes = [
+    final som = [
       if (tem.falar)
         Semantics(
           button: true,
@@ -187,113 +251,16 @@ class _ExtrasState extends State<Extras> {
           ),
         ),
       if (tem.sirene)
-        InkWell(
-          onTap: _sirene,
-          borderRadius: BorderRadius.circular(8),
-          child: _botao(Icons.campaign_outlined, _sireneAte != null ? 'Parar' : 'Sirene', ativo: _sireneAte != null),
-        ),
-      InkWell(onTap: _luzes, borderRadius: BorderRadius.circular(8), child: _botao(Icons.lightbulb_outline, 'Luz e noite')),
+        _toque(Icons.campaign_outlined, _sireneAte != null ? 'Parar' : 'Sirene', _sirene, ativo: _sireneAte != null),
     ];
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Row(children: [
-        for (final (i, b) in botoes.indexed) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: b)],
+    return Column(children: [
+      if (som.isNotEmpty) _linha(som),
+      _linha([
+        if (tem.luz)
+          _toque(Icons.lightbulb_outline, _luzLigada ? 'Apagar luz' : 'Acender luz', () => _alternar(infra: false), ativo: _luzLigada),
+        _toque(Icons.nightlight_outlined, _infraLigado ? 'Desligar infra' : 'Infravermelho', () => _alternar(infra: true),
+            ativo: _infraLigado),
       ]),
-    );
+    ]);
   }
-}
-
-/// Escolha da luz branca e da visão noturna, mostrando o que a câmera está usando agora.
-class _Luzes extends StatefulWidget {
-  const _Luzes({required this.temLuz, required this.naCamera});
-  final bool temLuz;
-  final Future<T> Function<T>(Future<T> Function(Dvrip d) acao) naCamera;
-
-  @override
-  State<_Luzes> createState() => _LuzesState();
-}
-
-class _LuzesState extends State<_Luzes> {
-  static const _luz = {
-    'Close': 'Apagada',
-    'KeepOpen': 'Acesa',
-    'Auto': 'Automática',
-    'Timing': 'No horário',
-    'Intelligent': 'Inteligente',
-  };
-  static const _noite = {
-    3: 'Inteligente (acende quando vê alguém)',
-    5: 'Infravermelho automático',
-    2: 'Preto e branco',
-    1: 'Sempre colorida',
-    0: 'Automática da câmera',
-    4: 'Luz branca automática',
-  };
-
-  String? _modoLuz;
-  int? _modoNoite;
-  String? _erro;
-  bool _ocupado = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _ler();
-  }
-
-  Future<void> _ler() async {
-    try {
-      if (modoDemo) {
-        _modoLuz = 'Intelligent';
-        _modoNoite = 3;
-      } else {
-        await widget.naCamera((d) async {
-          if (widget.temLuz) _modoLuz = await d.modoLuz();
-          _modoNoite = await d.visaoNoturna();
-        });
-      }
-    } on Object catch (e) {
-      _erro = _motivo(e);
-    }
-    if (mounted) setState(() => _ocupado = false);
-  }
-
-  Future<void> _mudar(Future<bool> Function(Dvrip d) acao, VoidCallback aplicar) async {
-    setState(() => _ocupado = true);
-    try {
-      if (!modoDemo && !await widget.naCamera(acao)) throw DvripErro('a câmera recusou');
-      aplicar();
-      _erro = null;
-    } on Object catch (e) {
-      _erro = _motivo(e);
-    }
-    if (mounted) setState(() => _ocupado = false);
-  }
-
-  Widget _grupo<T>(String titulo, Map<T, String> opcoes, T? atual, void Function(T v) escolher) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(titulo, style: const TextStyle(color: Cores.texto2)),
-          const SizedBox(height: 8),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final o in opcoes.entries)
-              ChoiceChip(label: Text(o.value), selected: atual == o.key, onSelected: _ocupado ? null : (_) => escolher(o.key)),
-          ]),
-          const SizedBox(height: 16),
-        ],
-      );
-
-  @override
-  Widget build(BuildContext context) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (widget.temLuz)
-              _grupo('Luz branca', _luz, _modoLuz, (v) => _mudar((d) => d.mudarLuz(v), () => _modoLuz = v)),
-            _grupo('Visão noturna', _noite, _modoNoite, (v) => _mudar((d) => d.mudarVisaoNoturna(v), () => _modoNoite = v)),
-            Text(_erro ?? (_ocupado ? 'Falando com a câmera…' : 'A escolha fica salva na câmera.'),
-                style: TextStyle(color: _erro == null ? Cores.apagado : Cores.gravando, fontSize: 12)),
-          ]),
-        ),
-      );
 }
