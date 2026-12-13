@@ -7,9 +7,9 @@
 **Português** · [English](README.en.md)
 
 <p align="center">
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.svg" alt="Baixar o APK para Android (v1.0.6)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.svg" alt="Baixar o APK para Android (v1.0.7)" width="330"></a>
   &nbsp;&nbsp;
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.svg" alt="Baixar para Windows (v1.0.6)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.svg" alt="Baixar para Windows (v1.0.7)" width="330"></a>
 </p>
 
 <p align="center">
@@ -145,7 +145,7 @@ Na tela do servidor você escolhe:
 
 - **Guardar por** 3, 5 ou 7 dias. O mais antigo é apagado sozinho.
 - **Qualidade:** HD ou econômica, com quantos dias cabem em cada uma. Na câmera testada, a HD gasta de 4 a 5 GB por dia e a econômica cerca de 1 GB.
-- **Ver gravações:** por dia e horário, tocando direto do servidor, sem baixar.
+- **Ver gravações:** por dia e horário, tocando direto do servidor, sem baixar. Uma barra de 0h a 24h leva direto à hora que você quer.
 
 O gravador sempre deixa 5 GB livres no disco. Quem já tinha o servidor precisa copiar o `gravar.py` novo para ele para ter a qualidade e todos os dias na lista.
 
