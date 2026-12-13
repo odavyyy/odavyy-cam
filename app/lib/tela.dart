@@ -116,8 +116,18 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
     setState(() {});
   }
 
-  /// As lentes continuam ao vivo por baixo desta tela.
-  void _gravacoes() => Navigator.push(context, MaterialPageRoute(builder: (_) => TelaGravacoes(config: _config)));
+  /// Solta as lentes para o vídeo das gravações rodar leve. Gravando neste aparelho, elas continuam.
+  Future<void> _gravacoes() async {
+    final soltar = _cameras.every((c) => c.gravandoEm == null);
+    if (soltar) {
+      for (final c in _cameras) {
+        await c.desligar();
+      }
+    }
+    if (!mounted) return;
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => TelaGravacoes(config: _config)));
+    if (mounted && soltar && _config.completa) _ligar();
+  }
 
   /// No celular, sair do app libera a câmera (ela aguenta poucas conexões).
   @override

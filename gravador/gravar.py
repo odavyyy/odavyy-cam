@@ -4,6 +4,7 @@ Grava a câmera em MP4 de 5 minutos. Tudo é configurado pelo app: os dados da c
 salvar, por quanto tempo, o limite em GB e o liga/desliga. A gravação começa desligada.
 
 Só usa a biblioteca padrão do Python e o ffmpeg (Windows, Linux ou Termux no Android).
+Qualidade: "hd" (fluxo principal) ou "eco" (secundário, gasta bem menos).
 "python gravar.py --mostrar" diz o endereço e o código para digitar no app.
 Para encerrar: criar o arquivo "parar" nesta pasta (o parar_gravacao.bat faz isso).
 """
@@ -21,7 +22,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import quote, unquote
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 AQUI = Path(__file__).parent
 ARQ_CFG = AQUI.parent / "config.local.json"
@@ -33,6 +34,7 @@ PORTA = int(CFG.get("servidor_porta", 8780))
 PARAR = AQUI / "parar"
 LIGADO = AQUI / "ligado"  # só grava enquanto este arquivo existir
 LOG = AQUI / "gravador.log"
+VERSAO = 2  # o app usa para saber o que este servidor sabe fazer
 NOME_VIDEO = re.compile(r"\d{4}-\d{2}-\d{2}/\d{2}-\d{2}-\d{2}\.mp4")
 gravando = False
 trava_limpeza = threading.Lock()
@@ -44,6 +46,10 @@ def dias():
 
 def limite_gb():
     return float(CFG.get("gravacao_limite_gb", 0))
+
+
+def qualidade():
+    return "eco" if CFG.get("gravacao_qualidade") == "eco" else "hd"
 
 
 def salvar_config():
@@ -93,9 +99,14 @@ def escolher_pasta(caminho):
 
 
 def gb_por_dia(videos):
-    """Média dos últimos trechos fechados (5 minutos cada). 0 se ainda não há o que medir."""
-    tamanhos = [v.stat().st_size for v in videos[-13:-1]]
-    return round(sum(tamanhos) / len(tamanhos) * 288 / 1e9, 1) if tamanhos else 0
+    """Média dos últimos trechos fechados (5 minutos cada), já na qualidade atual. 0 se ainda não há o que medir."""
+    desde = float(CFG.get("qualidade_desde", 0))
+    tamanhos = [e.st_size for e in (v.stat() for v in videos[-13:-1]) if e.st_mtime - 300 >= desde]
+    if not tamanhos:
+        return 0
+    medido = round(sum(tamanhos) / len(tamanhos) * 288 / 1e9, 2)
+    CFG.setdefault("gb_dia", {})[qualidade()] = medido  # lembrado para comparar as duas
+    return medido
 
 
 def registrar(texto):
@@ -152,7 +163,8 @@ class Pedidos(BaseHTTPRequestHandler):
         self.responder(self.estado())
 
     def estado(self):
-        dados = {"camera": CFG.get("host", ""),"ativo": LIGADO.exists(), "gravando": gravando, "dias": dias(), "limite_gb": limite_gb(),
+        dados = {"versao": VERSAO, "qualidade": qualidade(), "gb_dia": CFG.get("gb_dia", {}),
+                 "minimo_livre_gb": MINIMO_LIVRE_GB, "camera": CFG.get("host", ""), "ativo": LIGADO.exists(), "gravando": gravando, "dias": dias(), "limite_gb": limite_gb(),
                  "pasta": str(PASTA.parent) if PASTA else "", "livre_gb": 0, "usado_gb": 0, "videos": 0,
                  "gb_por_dia": 0}
         if not PASTA:
@@ -166,30 +178,68 @@ class Pedidos(BaseHTTPRequestHandler):
                 "livre_gb": round(shutil.disk_usage(PASTA).free / 1e9, 1),
                 "usado_gb": round(sum(v.stat().st_size for v in videos) / 1e9, 2)}
 
+    def mandar_video(self, arquivo):
+        """Manda o arquivo (ou o pedaço pedido em Range) aos poucos, sem carregar na memória."""
+        total = arquivo.stat().st_size  # o arquivo atual ainda cresce: manda só o que já existe
+        inicio, fim = 0, total - 1
+        pedido = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range", ""))
+        if pedido and (pedido[1] or pedido[2]):
+            if pedido[1]:
+                inicio = int(pedido[1])
+                fim = min(int(pedido[2]), total - 1) if pedido[2] else total - 1
+            else:
+                inicio = max(total - int(pedido[2]), 0)
+            if inicio > fim:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{total}")
+                self.send_header("Content-Length", "0")
+                return self.end_headers()
+            self.send_response(206)
+            self.send_header("Content-Range", f"bytes {inicio}-{fim}/{total}")
+        else:
+            self.send_response(200)
+        restante = fim - inicio + 1
+        self.send_header("Content-Type", "video/mp4")
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(restante))
+        self.end_headers()
+        try:
+            with arquivo.open("rb") as f:
+                f.seek(inicio)
+                while restante > 0 and (parte := f.read(min(restante, 1 << 16))):
+                    self.wfile.write(parte)
+                    restante -= len(parte)
+        except ConnectionError:
+            pass  # o player fecha a conexão a cada vez que avança o vídeo
+
     def do_GET(self):
+        # sem código: só serve para o app achar o servidor na rede
+        if self.path == "/ola":
+            return self.responder({"app": "odavyy-gravador", "versao": VERSAO})
         if not self.autorizado():
             return
         if self.path == "/estado":
             return self.responder(self.estado())
         if self.path == "/discos":
             return self.responder(discos())
-        if self.path == "/videos":
-            arquivos = arquivos_de_video()[::-1][:200]
+        if self.path == "/dias":
+            dias_ = {}
+            for a in arquivos_de_video():
+                d = dias_.setdefault(a.parent.name, {"dia": a.parent.name, "videos": 0, "bytes": 0})
+                d["videos"] += 1
+                d["bytes"] += a.stat().st_size
+            return self.responder(sorted(dias_.values(), key=lambda d: d["dia"], reverse=True))
+        url = urlsplit(self.path)
+        if url.path == "/videos":
+            dia = parse_qs(url.query).get("dia", [""])[0]
+            arquivos = arquivos_de_video()[::-1]
+            arquivos = [a for a in arquivos if a.parent.name == dia] if dia else arquivos[:200]
             return self.responder([{"nome": f"{a.parent.name}/{a.name}", "bytes": a.stat().st_size}
                                    for a in arquivos])
         nome = self.path.removeprefix("/video/")
         if not PASTA or not NOME_VIDEO.fullmatch(nome) or not (PASTA / nome).is_file():
             return self.send_error(404)
-        arquivo = PASTA / nome
-        restante = arquivo.stat().st_size  # o arquivo atual ainda cresce: manda só o que já existe
-        self.send_response(200)
-        self.send_header("Content-Type", "video/mp4")
-        self.send_header("Content-Length", str(restante))
-        self.end_headers()
-        with arquivo.open("rb") as f:
-            while restante > 0 and (parte := f.read(min(restante, 1 << 16))):
-                self.wfile.write(parte)
-                restante -= len(parte)
+        self.mandar_video(PASTA / nome)
 
     def do_POST(self):
         if not self.autorizado():
@@ -206,6 +256,13 @@ class Pedidos(BaseHTTPRequestHandler):
             escolher = escolher_disco if "?disco=" in self.path else escolher_pasta
             if not escolher(unquote(self.path.partition("=")[2])):
                 return self.send_error(404)
+            return self.responder(self.estado())
+        elif self.path in ("/qualidade?valor=hd", "/qualidade?valor=eco"):
+            nova = self.path.rpartition("=")[2]
+            if nova != qualidade():
+                CFG["gravacao_qualidade"], CFG["qualidade_desde"] = nova, time.time()
+                salvar_config()
+                registrar(f"qualidade escolhida no app: {nova}")
             return self.responder(self.estado())
         elif not (pedido := re.fullmatch(r"/ajustes\?dias=(\d{1,4})&limite_gb=(\d{1,5})", self.path)):
             return self.send_error(404)
@@ -229,12 +286,24 @@ def servir():
     threading.Thread(target=servidor.serve_forever, daemon=True).start()
 
 
+def marca_do_video(url):
+    """A marca "hvc1" só vale para H.265: numa câmera (ou fluxo) H.264 ela faria o ffmpeg recusar."""
+    try:
+        saida = subprocess.run(
+            ["ffprobe", "-v", "error", "-rtsp_transport", "tcp", "-timeout", "15000000", "-select_streams", "v:0",
+             "-show_entries", "stream=codec_name", "-of", "csv=p=0", url],
+            capture_output=True, text=True, timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ["-tag:v", "hvc1"]  # sem ffprobe: como antes
+    return ["-tag:v", "hvc1"] if "hevc" in saida else []
+
+
 def comando():
     u, s = CFG["user"], CFG["password"]
     url = (f"rtsp://{quote(u, safe='')}:{quote(s, safe='')}@{CFG['host']}:{CFG.get('rtsp_port', 554)}/"
-           f"user={u}&password={s}&channel=1&stream=0.sdp")
+           f"user={u}&password={s}&channel=1&stream={1 if qualidade() == 'eco' else 0}.sdp")
     return ["ffmpeg", "-hide_banner", "-loglevel", "error", "-rtsp_transport", "tcp", "-timeout", "15000000",
-            "-i", url, "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "copy", "-tag:v", "hvc1",
+            "-i", url, "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "copy", *marca_do_video(url),
             "-c:a", "aac", "-b:a", "32k",
             "-f", "segment", "-segment_time", "300", "-segment_atclocktime", "1", "-reset_timestamps", "1",
             "-strftime", "1", "-segment_format", "mp4",
@@ -273,8 +342,8 @@ def ler_erros(proc):
 
 
 def continuar(pasta):
-    atual = (PASTA, CFG.get("host"), CFG.get("user"), CFG.get("password"))
-    return not PARAR.exists() and LIGADO.exists() and pasta == atual  # mudou disco ou câmera: reabre
+    atual = (PASTA, CFG.get("host"), CFG.get("user"), CFG.get("password"), qualidade())
+    return not PARAR.exists() and LIGADO.exists() and pasta == atual  # mudou disco, câmera ou qualidade: reabre
 
 
 def encerrar(proc):
@@ -308,7 +377,7 @@ def principal():
             time.sleep(5)
             continue
         sem_disco = False
-        inicio, pasta = time.time(), (PASTA, CFG["host"], CFG["user"], CFG["password"])
+        inicio, pasta = time.time(), (PASTA, CFG["host"], CFG["user"], CFG["password"], qualidade())
         proc = subprocess.Popen(comando(), stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                                 text=True, errors="replace",
                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))

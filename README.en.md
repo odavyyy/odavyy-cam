@@ -7,9 +7,9 @@
 [Português](README.md) · **English**
 
 <p align="center">
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.en.svg" alt="Download the Android APK (v1.0.5)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.en.svg" alt="Download the Android APK (v1.0.6)" width="330"></a>
   &nbsp;&nbsp;
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.en.svg" alt="Download for Windows (v1.0.5)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.en.svg" alt="Download for Windows (v1.0.6)" width="330"></a>
 </p>
 
 <p align="center">
@@ -30,7 +30,7 @@ with no account, no cloud and no ads. Created by [odavyyy](https://github.com/od
 - Pan and tilt, with 6 saved positions that have a name and a photo
 - Snapshots and recording on the phone or PC
 - Turns SD card recording on and off
-- Continuous recording on your own server (Windows, Linux or Termux), with downloads from the app
+- Continuous recording on your own server (Windows, Linux or Termux), found automatically on your Wi-Fi, with HD or low-bitrate recording and playback by day inside the app
 - In-app updates, only when you ask, verified with SHA-256
 
 - **Talk, siren and light** (when the camera supports them): hold to talk, manual alarm, one tap white light and infrared, restoring the previous setting when turned off.

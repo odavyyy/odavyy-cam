@@ -5,6 +5,7 @@ import 'atualizacao.dart';
 import 'demo.dart';
 import 'dvrip.dart';
 import 'marca.dart';
+import 'tela_servidor.dart';
 import 'tema.dart';
 
 enum _Formato { uma, tripla, outro }
@@ -209,6 +210,15 @@ class _TelaAjustesState extends State<TelaAjustes> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
               children: [
+                if (primeira)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: TextButton.icon(
+                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TelaServidor(config: widget.config))),
+                      icon: const Icon(Icons.dns_outlined, size: 18),
+                      label: const Text('Já tenho um servidor gravando'),
+                    ),
+                  ),
                 _titulo('1. Achar a câmera'),
                 const Text('Deixe este aparelho no mesmo Wi-Fi da câmera.', style: TextStyle(color: Cores.texto2)),
                 const SizedBox(height: 12),

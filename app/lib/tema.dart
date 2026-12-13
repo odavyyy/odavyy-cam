@@ -43,6 +43,8 @@ ThemeData tema() {
           shape: raio, foregroundColor: Cores.texto2, selectedForegroundColor: Cores.noAmbar,
           selectedBackgroundColor: Cores.ambar, side: const BorderSide(color: Cores.linha)),
     ),
+    // sem isto o fundo da barra fica âmbar e ela parece sempre cheia
+    progressIndicatorTheme: const ProgressIndicatorThemeData(linearTrackColor: Cores.elevado),
     appBarTheme: const AppBarTheme(backgroundColor: Cores.fundo, surfaceTintColor: Colors.transparent),
     iconTheme: const IconThemeData(size: 20, color: Cores.texto2),
     dividerTheme: const DividerThemeData(color: Cores.linha, space: 1, thickness: 1),

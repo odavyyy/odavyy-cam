@@ -10,7 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'tema.dart';
 
 /// Tem de ser igual à versão do pubspec.yaml.
-const versaoApp = '1.0.5';
+const versaoApp = '1.0.6';
 
 const _lancamento = String.fromEnvironment('ATUALIZAR_URL',
     defaultValue: 'https://api.github.com/repos/odavyyy/odavyy-cam/releases/latest');
@@ -188,7 +188,7 @@ class _AtualizacaoState extends State<Atualizacao> {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Text('Versão $versaoApp', style: TextStyle(color: Cores.texto2)),
+      const Text('Versão $versaoApp · Feito por oDavyy', style: TextStyle(color: Cores.texto2)),
       const SizedBox(height: 8),
       if (_nova == null)
         OutlinedButton.icon(

@@ -7,9 +7,9 @@
 **Português** · [English](README.en.md)
 
 <p align="center">
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.svg" alt="Baixar o APK para Android (v1.0.5)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.svg" alt="Baixar o APK para Android (v1.0.6)" width="330"></a>
   &nbsp;&nbsp;
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.svg" alt="Baixar para Windows (v1.0.5)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.svg" alt="Baixar para Windows (v1.0.6)" width="330"></a>
 </p>
 
 <p align="center">
@@ -138,10 +138,16 @@ Cada pessoa monta o seu: qualquer computador que fique ligado (Windows ou Linux)
 3. Inicie o servidor:
    - Windows: `iniciar_gravacao.bat`. Se perguntar sobre o firewall, permita. Se o celular não conectar, marque a rede de casa como **Particular** nas configurações de rede do Windows. Para começar junto com o Windows, rode `instalar_inicio.ps1`. O código aparece em `mostrar_codigo.bat`.
    - Linux ou Termux: `sh iniciar.sh`, que já mostra o código.
-4. No app, abra **Gravações**, em **No meu servidor** preencha endereço, porta e código.
-5. Ainda no app: envie os dados da câmera, escolha onde salvar, defina dias e limite em GB e ligue a gravação.
+4. No app, abra **Gravações → Configurar meu servidor**. Ele procura o servidor no Wi-Fi: digite só o código.
+5. Se o servidor ainda não tiver câmera, toque em **Enviar os dados da minha câmera** e, em **Avançado**, escolha onde salvar. Depois ligue a gravação.
 
-A gravação começa desligada. O que passar do prazo ou do limite é apagado, do mais antigo. Uma lente em HD gasta entre 4 e 9 GB por dia, e o app mostra quanto a sua está gastando.
+Na tela do servidor você escolhe:
+
+- **Guardar por** 3, 5 ou 7 dias. O mais antigo é apagado sozinho.
+- **Qualidade:** HD ou econômica, com quantos dias cabem em cada uma. Na câmera testada, a HD gasta de 4 a 5 GB por dia e a econômica cerca de 1 GB.
+- **Ver gravações:** por dia e horário, tocando direto do servidor, sem baixar.
+
+O gravador sempre deixa 5 GB livres no disco. Quem já tinha o servidor precisa copiar o `gravar.py` novo para ele para ter a qualidade, a lista por dia e o avanço do vídeo.
 
 O servidor usa só a rede de casa, sem criptografia, inclusive quando recebe a senha da câmera. Não abra a porta dele no roteador.
 
@@ -156,7 +162,7 @@ Testado num único modelo, XiongMai **X3-WE2Q** (três lentes), com o app no Win
 
 - **Com a câmera de verdade, no PC:** vídeo ao vivo, foto, gravação, movimento, busca da câmera na rede e o servidor de gravação.
 - **No celular, em modo de demonstração:** as telas, o nome das posições e a atualização até o instalador do Android abrir.
-- **Ainda não testado:** falar pela câmera, a sirene, a troca de luz e de visão noturna e os movimentos automáticos com a câmera de verdade; a foto automática das posições com a câmera de verdade, a atualização completa no celular e no computador a partir de uma versão publicada,
+- **Ainda não testado:** as telas do servidor e o vídeo das gravações no celular pelo Wi-Fi; falar pela câmera, a sirene, a troca de luz e de visão noturna e os movimentos automáticos com a câmera de verdade; a foto automática das posições com a câmera de verdade, a atualização completa no celular e no computador a partir de uma versão publicada,
   o celular conectando no servidor pelo Wi-Fi e o servidor em Linux ou Termux.
 
 ## Limitações
