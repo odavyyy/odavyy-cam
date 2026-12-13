@@ -239,19 +239,17 @@ class _TelaPlayerState extends State<TelaPlayer> {
           Expanded(child: ColoredBox(color: Colors.black, child: Video(controller: _video))),
           Padding(
             padding: const EdgeInsets.all(12),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            child: Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 8, children: [
               OutlinedButton.icon(
                 onPressed: _i + 1 < widget.videos.length ? () => _tocar(_i + 1) : null,
                 icon: const Icon(Icons.skip_previous),
                 label: const Text('Anterior'),
               ),
-              const SizedBox(width: 8),
               OutlinedButton.icon(
                 onPressed: _i > 0 ? () => _tocar(_i - 1) : null,
                 icon: const Icon(Icons.skip_next),
                 label: const Text('Próximo'),
               ),
-              const SizedBox(width: 8),
               _baixando
                   ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
                   : IconButton(tooltip: 'Baixar para este aparelho', icon: const Icon(Icons.download_outlined), onPressed: _baixar),

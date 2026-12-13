@@ -272,11 +272,11 @@ class _TelaServidorState extends State<TelaServidor> {
             : !ativo
                 ? 'Gravação desligada'
                 : (e['gravando'] == true ? 'Gravando agora' : 'Ligada, esperando a câmera');
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
-      decoration: BoxDecoration(color: Cores.elevado, borderRadius: BorderRadius.circular(12)),
+    return Material(
+      color: Cores.elevado,
+      borderRadius: BorderRadius.circular(12),
       child: SwitchListTile(
-        contentPadding: EdgeInsets.zero,
+        contentPadding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
         secondary: Icon(Icons.fiber_manual_record, color: e['gravando'] == true ? Cores.gravando : Cores.apagado),
         title: Text(titulo),
         subtitle: _texto('Servidor ${_cfg.servidorHost.split(':').first}${semCamera ? '' : ' · câmera ${e['camera']}'}'),
