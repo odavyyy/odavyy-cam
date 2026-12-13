@@ -1,0 +1,29 @@
+# senhas e códigos
+config.local.json
+camera.json
+gravador/codigo.txt
+
+# investigação e arquivos da rede de casa (têm imagens e endereços reais)
+fase0/
+resultado.txt
+scan_camera.ps1
+procurar_camera.bat
+
+# gerados
+app/build/
+app/.dart_tool/
+entrega/
+__pycache__/
+*.log
+*.antigo
+gravador/parar
+gravador/ligado
+
+# fotos usadas só para gerar os prints
+app/demo/
+
+# assinatura
+*.jks
+*.keystore
+key.properties
+local.properties

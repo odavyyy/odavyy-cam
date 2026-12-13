@@ -1,0 +1,172 @@
+<p align="center">
+  <img src="docs/banner.png" alt="oDavyy Cam: sua câmera Wi-Fi, sem nuvem" width="100%">
+</p>
+
+# oDavyy Cam
+
+**Português** · [English](README.en.md)
+
+<p align="center">
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/download/v1.0.0/oDavyyCam-arm64.apk"><img src="docs/botoes/android.svg" alt="Baixar o APK para Android (v1.0.0)" width="330"></a>
+  &nbsp;&nbsp;
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/download/v1.0.0/oDavyyCam-Windows.zip"><img src="docs/botoes/windows.svg" alt="Baixar para Windows (v1.0.0)" width="330"></a>
+</p>
+
+<p align="center">
+  Android 7 ou mais novo (<a href="https://github.com/odavyyy/odavyy-cam/releases/download/v1.0.0/oDavyyCam-32bits.apk">celular antigo de 32 bits</a>) · Windows 10 ou 11, 64 bits (testado no 11) ·
+  sem assinatura digital (<a href="#instalar">veja como instalar</a>) ·
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/download/v1.0.0/oDavyyCam-servidor.zip">servidor de gravação</a> · <a href="https://github.com/odavyyy/odavyy-cam/releases/latest">todas as versões</a>
+</p>
+
+O oDavyy Cam mostra câmeras Wi-Fi XiongMai (as que usam o aplicativo iCSee) direto pela rede de casa,
+sem conta, sem nuvem e sem propaganda. Criado por [odavyyy](https://github.com/odavyyy).
+
+## O que faz
+
+- Vídeo ao vivo em HD ou SD, com tela cheia e zoom na imagem
+- Aparelhos com uma lente ou com várias (por exemplo, uma que gira e duas fixas)
+- Setas para mover e controle de velocidade
+- **Posições com nome e foto:** salve "Esquina" ou "Portão" e toque na foto para a câmera voltar lá
+- Foto e gravação no próprio celular ou computador
+- Liga e desliga a gravação no cartão da câmera
+- Gravação contínua no seu próprio servidor, com download pelo app
+- Atualização pelo próprio app, quando você quiser
+
+## Telas
+
+| Ao vivo | Posições com nome e foto |
+|---|---|
+| <img src="docs/celular.png" alt="Tela ao vivo no celular" width="300"> | <img src="docs/celular_posicoes.png" alt="Posições salvas com nome e foto" width="300"> |
+| **Primeira configuração** | **Onde gravar** |
+| <img src="docs/celular_ajustes.png" alt="Configuração da câmera" width="300"> | <img src="docs/celular_gravacoes.png" alt="Onde gravar" width="300"> |
+
+**No computador**
+
+![Tela do app no Windows](docs/pc.jpg)
+
+As capturas são do app em modo de demonstração: no lugar das câmeras há fotos de domínio público
+([Créditos](#créditos)). Nenhuma imagem é de uma câmera de verdade.
+
+## Instalar
+
+**Android**
+
+1. Baixe o APK no celular e toque nele.
+2. O Android vai pedir para permitir a instalação por essa fonte. Permita e volte.
+
+**Windows**
+
+1. Baixe o `.zip` e extraia em uma pasta sua (não em Arquivos de Programas).
+2. Abra `odavyy_cam.exe`. Como o programa não tem assinatura digital, o SmartScreen pode avisar: **Mais informações → Executar assim mesmo**.
+
+O celular ou o computador precisa estar na mesma rede Wi-Fi da câmera.
+
+## Primeira configuração
+
+1. O app procura as câmeras no seu Wi-Fi sozinho. Toque na que aparecer; o endereço é preenchido.
+2. **Usuário e senha:** são os da câmera, não os da sua conta no iCSee.
+3. Toque em **Conectar**.
+4. Diga como é a sua câmera: **1 lente**, **3 lentes** (uma que gira e duas fixas) ou **Outra**, em que você escolhe quantas são, o nome de cada uma e qual gira.
+5. Se as setas moverem para o lado contrário, ligue **Inverter esquerda e direita**.
+
+Para mudar o IP, o usuário ou a senha depois, use o botão de **Ajustes** no alto da tela.
+
+### Como achar o usuário e a senha
+
+- A senha é a que foi criada quando a câmera foi adicionada ao iCSee.
+- O usuário costuma ser `admin`. Algumas câmeras criam um usuário com letras aleatórias, que aparece nas informações do aparelho dentro do iCSee.
+- Se esqueceu a senha, redefina pelo aplicativo da câmera.
+- Não fique testando senhas: depois de algumas erradas a câmera bloqueia o aparelho por um tempo.
+
+## Posições da câmera
+
+- **Salvar:** mova a câmera até o lugar, toque em **Salvar atual**, escolha um dos 6 quadros e dê um nome. A foto é tirada na hora.
+- **Ir:** toque no quadro. Cerca de 5 segundos depois, se ninguém tiver mexido, a foto é atualizada.
+- **Renomear:** segure o quadro (no computador, clique com o botão direito).
+
+A posição fica gravada na câmera. O nome e a foto ficam no aparelho em que foram criados.
+
+## Atualizar
+
+Em **Ajustes**, no fim da tela, toque em **Procurar atualização**. O app consulta as releases deste repositório,
+baixa o arquivo, confere o SHA-256 com o `SHA256SUMS.txt` e instala. Nada é verificado sem você pedir.
+No Android, o sistema ainda pede a sua confirmação para instalar.
+
+## Onde gravar
+
+| Onde | Como ligar | Para onde vai |
+|---|---|---|
+| No aparelho | Botão **Gravar** na tela ao vivo (sem som) | Galeria (celular) ou `Vídeos\Camera` (PC) |
+| No cartão | **Gravar no cartão ou no meu servidor** | Cartão dentro da câmera |
+| No seu servidor | Mesma tela, depois de informar endereço, porta e código | Disco ou pasta que você escolher no servidor |
+
+Ligar ou desligar a gravação no cartão muda uma configuração dentro da câmera.
+
+## Seu servidor de gravação (opcional)
+
+Cada pessoa monta o seu: qualquer computador que fique ligado (Windows ou Linux), ou um celular antigo com Termux. Ele grava a lente principal em arquivos de 5 minutos.
+
+1. Baixe o [`oDavyyCam-servidor.zip`](https://github.com/odavyyy/odavyy-cam/releases/download/v1.0.0/oDavyyCam-servidor.zip) no computador que vai ser o servidor e extraia. Os comandos abaixo ficam na pasta `gravador`.
+2. Instale o [Python 3](https://www.python.org/downloads/) e o [ffmpeg](https://ffmpeg.org/download.html) nele.
+3. Inicie o servidor:
+   - Windows: `iniciar_gravacao.bat`. Se perguntar sobre o firewall, permita. Se o celular não conectar, marque a rede de casa como **Particular** nas configurações de rede do Windows. Para começar junto com o Windows, rode `instalar_inicio.ps1`. O código aparece em `mostrar_codigo.bat`.
+   - Linux ou Termux: `sh iniciar.sh`, que já mostra o código.
+4. No app, abra **Gravações**, em **No meu servidor** preencha endereço, porta e código.
+5. Ainda no app: envie os dados da câmera, escolha onde salvar, defina dias e limite em GB e ligue a gravação.
+
+A gravação começa desligada. O que passar do prazo ou do limite é apagado, do mais antigo. Uma lente em HD gasta entre 4 e 9 GB por dia, e o app mostra quanto a sua está gastando.
+
+O servidor usa só a rede de casa, sem criptografia, inclusive quando recebe a senha da câmera. Não abra a porta dele no roteador.
+
+## O que acessa a internet
+
+A câmera, o app e o servidor conversam só pela rede de casa. O app acessa o GitHub quando você toca em
+**Procurar atualização** ou **Atualizar agora**. Não há telemetria, conta nem servidor nosso.
+
+## O que foi testado, e o que não
+
+Testado num único modelo, XiongMai **X3-WE2Q** (três lentes), com o app no Windows 11 e num Galaxy A9 (Android 8):
+
+- **Com a câmera de verdade, no PC:** vídeo ao vivo, foto, gravação, movimento, busca da câmera na rede e o servidor de gravação.
+- **No celular, em modo de demonstração:** as telas, o nome das posições e a atualização até o instalador do Android abrir.
+- **Ainda não testado:** a foto automática das posições com a câmera de verdade, a instalação completa de uma atualização publicada,
+  o celular conectando no servidor pelo Wi-Fi e o servidor em Linux ou Termux.
+
+## Limitações
+
+- Outras câmeras do iCSee usam o mesmo protocolo, mas podem se comportar diferente.
+- Nas lentes fixas do modelo testado o sinal cai às vezes; o app tenta de novo sozinho.
+- O som ao vivo vem só da primeira lente.
+- O app ainda não lista nem baixa o que está no cartão.
+- Não acessa a câmera de fora de casa.
+
+## Compilar
+
+Precisa do [Flutter](https://docs.flutter.dev/get-started/install).
+
+```
+cd app
+flutter build windows --release
+flutter build apk --release --split-per-abi
+```
+
+`--dart-define=DEMO=true` gera o modo de demonstração. `ferramentas/gerar_logo.py` recria os ícones e
+`ferramentas/gerar_pagina.py`, o banner e os botões desta página.
+
+## Autoria
+
+O oDavyy Cam foi criado por [odavyyy](https://github.com/odavyyy), dono do projeto e mantenedor.
+Foi desenvolvido com a ajuda do [Claude](https://www.anthropic.com/claude) (Anthropic), que escreveu a maior parte
+do código, da documentação e da arte a partir dos pedidos do autor.
+
+## Licença
+
+[MIT](LICENSE), © 2026 odavyyy. Projeto independente, sem vínculo com a XiongMai nem com o iCSee.
+
+## Créditos
+
+- [Flutter](https://flutter.dev/), [media_kit](https://github.com/media-kit/media-kit) e [libmpv/FFmpeg](https://mpv.io/) (LGPL), que mostram o vídeo.
+- Fotos das capturas, todas em domínio público (CC0), do Wikimedia Commons:
+  [rua em Key West](https://commons.wikimedia.org/wiki/File:Residential_Street_in_Key_West,_Florida.jpg) (Julian Lupyan),
+  [casas em Beaufort](https://commons.wikimedia.org/wiki/File:Houses_along_Front_Street,_Beaufort,_NC.jpg) (Willthacheerleader18) e
+  [vila Bukchon](https://commons.wikimedia.org/wiki/File:Bukchon_Hanok_Village_03.jpg) (Bgag).

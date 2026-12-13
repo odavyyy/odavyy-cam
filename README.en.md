@@ -1,0 +1,53 @@
+<p align="center">
+  <img src="docs/banner.en.png" alt="oDavyy Cam: your Wi-Fi camera, no cloud" width="100%">
+</p>
+
+# oDavyy Cam
+
+[Português](README.md) · **English**
+
+<p align="center">
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/download/v1.0.0/oDavyyCam-arm64.apk"><img src="docs/botoes/android.en.svg" alt="Download the Android APK (v1.0.0)" width="330"></a>
+  &nbsp;&nbsp;
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/download/v1.0.0/oDavyyCam-Windows.zip"><img src="docs/botoes/windows.en.svg" alt="Download for Windows (v1.0.0)" width="330"></a>
+</p>
+
+<p align="center">
+  Android 7+ (<a href="https://github.com/odavyyy/odavyy-cam/releases/download/v1.0.0/oDavyyCam-32bits.apk">32-bit phones</a>) · 64-bit Windows 10 or 11 (tested on 11) · unsigned ·
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/download/v1.0.0/oDavyyCam-servidor.zip">recording server</a> · <a href="https://github.com/odavyyy/odavyy-cam/releases/latest">all versions</a>
+</p>
+
+oDavyy Cam shows XiongMai Wi-Fi cameras (the ones that use the iCSee app) straight over your home network,
+with no account, no cloud and no ads. Created by [odavyyy](https://github.com/odavyyy).
+
+> **The app interface is in Portuguese.**
+
+## Features
+
+- Live HD or SD video, full screen and zoom
+- Single-lens and multi-lens devices
+- Pan and tilt, with 6 saved positions that have a name and a photo
+- Snapshots and recording on the phone or PC
+- Turns SD card recording on and off
+- Continuous recording on your own server (Windows, Linux or Termux), with downloads from the app
+- In-app updates, only when you ask, verified with SHA-256
+
+## Screens
+
+| Live view | Saved positions |
+|---|---|
+| <img src="docs/celular.png" alt="Live view on the phone" width="300"> | <img src="docs/celular_posicoes.png" alt="Saved positions" width="300"> |
+
+![The Windows app](docs/pc.jpg)
+
+Screenshots were taken in demo mode, with public domain (CC0) photos from Wikimedia Commons instead of camera feeds.
+
+## Tested
+
+Only one camera model (XiongMai X3-WE2Q), on Windows 11 and a Galaxy A9 (Android 8). Real-camera tests ran on the PC.
+The Portuguese page lists what was and was not tested.
+
+## Credits and license
+
+Created and maintained by odavyyy, developed with the help of [Claude](https://www.anthropic.com/claude) (Anthropic).
+[MIT](LICENSE) license. Independent project, not affiliated with XiongMai or iCSee.

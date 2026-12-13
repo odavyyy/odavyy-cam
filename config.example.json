@@ -1,0 +1,8 @@
+{
+  "host": "192.168.1.10",
+  "user": "admin",
+  "password": "sua-senha",
+  "gravacao_dias": 30,
+  "gravacao_limite_gb": 0,
+  "servidor_porta": 8780
+}
