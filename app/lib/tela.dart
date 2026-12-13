@@ -18,6 +18,7 @@ import 'posicoes.dart';
 import 'ptz.dart';
 import 'rotina.dart';
 import 'tela_rotina.dart';
+import 'tela_videos.dart';
 import 'tema.dart';
 
 /// Ao vivo: uma lente em destaque, as outras embaixo, controles ao lado (ou abaixo, no celular).
@@ -117,7 +118,11 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
   }
 
   /// Solta as lentes para o vídeo das gravações rodar leve. Gravando neste aparelho, elas continuam.
-  Future<void> _gravacoes() async {
+  /// Um toque para assistir: com servidor configurado, vai direto para os vídeos dele.
+  Future<void> _verGravacoes() => _gravacoes(
+      _config.servidorHost.isEmpty ? TelaGravacoes(config: _config) : TelaVideos(config: _config));
+
+  Future<void> _gravacoes([Widget? tela]) async {
     final soltar = _cameras.every((c) => c.gravandoEm == null);
     if (soltar) {
       for (final c in _cameras) {
@@ -125,7 +130,7 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
       }
     }
     if (!mounted) return;
-    await Navigator.push(context, MaterialPageRoute(builder: (_) => TelaGravacoes(config: _config)));
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => tela ?? TelaGravacoes(config: _config)));
     if (mounted && soltar && _config.completa) _ligar();
   }
 
@@ -329,6 +334,15 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
         final vivo = alvo.estado == Estado.aoVivo;
         final gravando = alvo.gravandoEm != null;
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          // o botão mais procurado: grande, no alto e sempre no mesmo lugar
+          FilledButton.icon(
+            onPressed: _verGravacoes,
+            style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(60), textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            icon: const Icon(Icons.play_circle_fill, size: 28),
+            label: const Text('Ver gravações'),
+          ),
+          const SizedBox(height: 12),
           Row(children: [
             _acao(Icons.photo_camera_outlined, 'Foto', !vivo
                 ? null
@@ -386,7 +400,7 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
           TextButton.icon(
             onPressed: _gravacoes,
             icon: const Icon(Icons.video_library_outlined, size: 18),
-            label: const Text('Gravar no cartão ou no meu servidor'),
+            label: const Text('Configurar gravação'),
           ),
         ]);
       },
@@ -453,7 +467,7 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
               actions: [
                 _qualidade(),
                 const SizedBox(width: 4),
-                IconButton(tooltip: 'Gravações', icon: const Icon(Icons.video_library_outlined), onPressed: _gravacoes),
+                IconButton(tooltip: 'Gravações', icon: const Icon(Icons.video_library_outlined), onPressed: _verGravacoes),
                 IconButton(tooltip: 'Ajustes', icon: const Icon(Icons.tune), onPressed: _ajustes),
                 const SizedBox(width: 8),
               ],

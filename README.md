@@ -7,9 +7,9 @@
 **Português** · [English](README.en.md)
 
 <p align="center">
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.svg" alt="Baixar o APK para Android (v1.0.8)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.svg" alt="Baixar o APK para Android (v1.0.9)" width="330"></a>
   &nbsp;&nbsp;
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.svg" alt="Baixar para Windows (v1.0.8)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.svg" alt="Baixar para Windows (v1.0.9)" width="330"></a>
 </p>
 
 <p align="center">
@@ -138,14 +138,14 @@ Cada pessoa monta o seu: qualquer computador que fique ligado (Windows ou Linux)
 3. Inicie o servidor:
    - Windows: `iniciar_gravacao.bat`. Se perguntar sobre o firewall, permita. Se o celular não conectar, marque a rede de casa como **Particular** nas configurações de rede do Windows. Para começar junto com o Windows, rode `instalar_inicio.ps1`. O código aparece em `mostrar_codigo.bat`.
    - Linux ou Termux: `sh iniciar.sh`, que já mostra o código.
-4. No app, abra **Gravações → Configurar meu servidor**. Ele procura o servidor no Wi-Fi: digite só o código.
+4. No app, toque em **Configurar gravação → Configurar meu servidor**. Ele procura o servidor no Wi-Fi: digite só o código.
 5. Se o servidor ainda não tiver câmera, toque em **Enviar os dados da minha câmera** e, em **Avançado**, escolha onde salvar. Depois ligue a gravação.
 
 Na tela do servidor você escolhe:
 
 - **Guardar por** 3, 5 ou 7 dias. O mais antigo é apagado sozinho.
 - **Qualidade:** HD ou econômica, com quantos dias cabem em cada uma. Na câmera testada, a HD gasta de 4 a 5 GB por dia e a econômica cerca de 1 GB.
-- **Ver gravações:** por dia e horário, tocando direto do servidor, sem baixar. Uma barra de 0h a 24h leva direto à hora que você quer.
+- **Ver gravações** (botão grande na tela inicial): por dia e horário, tocando direto do servidor, sem baixar. Uma barra de 0h a 24h leva direto à hora que você quer.
 
 O gravador sempre deixa 5 GB livres no disco. Quem já tinha o servidor precisa copiar o `gravar.py` novo para ele para ter a qualidade e todos os dias na lista.
 

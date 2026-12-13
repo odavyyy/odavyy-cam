@@ -143,11 +143,11 @@ class _PinturaDoDia extends CustomPainter {
 
 /// As gravações do servidor, por dia e horário. Tocar abre sem baixar.
 class TelaVideos extends StatefulWidget {
-  const TelaVideos({super.key, required this.config, required this.atual});
+  const TelaVideos({super.key, required this.config, this.atual});
   final Config config;
 
-  /// Gravador atual: lista todos os dias.
-  final bool atual;
+  /// Gravador atual: lista todos os dias. Sem informar, a tela pergunta ao servidor.
+  final bool? atual;
 
   @override
   State<TelaVideos> createState() => _TelaVideosState();
@@ -155,6 +155,7 @@ class TelaVideos extends StatefulWidget {
 
 class _TelaVideosState extends State<TelaVideos> {
   List<String> _dias = [];
+  late bool? _atual = widget.atual;
   String? _dia, _erro;
   List<Map<String, dynamic>> _videos = [], _antigos = [];
   bool _lendo = true;
@@ -172,7 +173,7 @@ class _TelaVideosState extends State<TelaVideos> {
     try {
       if (modoDemo) {
         _dias = ['2026-12-13', '2026-12-12'];
-      } else if (widget.atual) {
+      } else if (_atual ??= ((await _servidor.estado())['versao'] as num? ?? 0) >= 2) {
         _dias = [for (final d in await _servidor.dias()) d['dia'] as String];
       } else {
         _antigos = await _servidor.videos();
@@ -191,7 +192,7 @@ class _TelaVideosState extends State<TelaVideos> {
     try {
       _videos = modoDemo
           ? [for (final h in ['21-20-00', '21-15-00', '21-10-00', '20-55-00']) {'nome': '$dia/$h.mp4', 'bytes': 21400000}]
-          : widget.atual
+          : _atual == true
               ? await _servidor.videosDoDia(dia)
               : [for (final v in _antigos) if ('${v['nome']}'.startsWith('$dia/')) v];
       _erro = null;
@@ -245,7 +246,7 @@ class _TelaVideosState extends State<TelaVideos> {
                   Padding(padding: const EdgeInsets.all(16), child: Text(_erro!, style: const TextStyle(color: Cores.gravando))),
                 if (!_lendo && _erro == null && _dias.isEmpty)
                   const Padding(padding: EdgeInsets.all(16), child: Text('Ainda não há nada gravado.')),
-                if (!widget.atual)
+                if (_atual == false)
                   const Padding(
                     padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
                     child: Text('O gravador deste servidor é antigo: só mostra as últimas horas. '
