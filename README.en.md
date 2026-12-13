@@ -7,9 +7,9 @@
 [Português](README.md) · **English**
 
 <p align="center">
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.en.svg" alt="Download the Android APK (v1.0.3)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.en.svg" alt="Download the Android APK (v1.0.4)" width="330"></a>
   &nbsp;&nbsp;
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.en.svg" alt="Download for Windows (v1.0.3)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.en.svg" alt="Download for Windows (v1.0.4)" width="330"></a>
 </p>
 
 <p align="center">

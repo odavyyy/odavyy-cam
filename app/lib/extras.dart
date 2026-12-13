@@ -13,6 +13,65 @@ String _motivo(Object e) => e is DvripErro ? e.mensagem : 'não consegui falar c
 
 typedef _Recursos = ({bool falar, bool sirene, bool luz});
 
+/// Duas perguntas antes de disparar; na segunda o botão só libera depois de 3 segundos.
+Future<bool> confirmarSirene(BuildContext context) async {
+  Future<bool> perguntar(Widget dialogo) async => await showDialog<bool>(context: context, builder: (_) => dialogo) == true;
+  if (!await perguntar(Builder(
+    builder: (c) => AlertDialog(
+      title: const Text('Disparar a sirene?'),
+      content: const Text('A câmera vai tocar o alarme alto. Ele para sozinho em 30 segundos ou quando você tocar de novo.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Continuar')),
+      ],
+    ),
+  ))) {
+    return false;
+  }
+  if (!context.mounted) return false;
+  return perguntar(const _CertezaSirene());
+}
+
+class _CertezaSirene extends StatefulWidget {
+  const _CertezaSirene();
+
+  @override
+  State<_CertezaSirene> createState() => _CertezaSireneState();
+}
+
+class _CertezaSireneState extends State<_CertezaSirene> {
+  int _falta = 3;
+  late final Timer _conta = Timer.periodic(const Duration(seconds: 1), (t) {
+    setState(() => _falta--);
+    if (_falta == 0) t.cancel();
+  });
+
+  @override
+  void initState() {
+    super.initState();
+    _conta; // começa a contar ao abrir
+  }
+
+  @override
+  void dispose() {
+    _conta.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('Tem certeza?'),
+        content: const Text('Todo mundo por perto vai ouvir.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          FilledButton(
+            onPressed: _falta > 0 ? null : () => Navigator.pop(context, true),
+            child: Text(_falta > 0 ? 'Disparar ($_falta)' : 'Disparar'),
+          ),
+        ],
+      );
+}
+
 /// Falar, sirene, luz e infravermelho. Cada botão só aparece se o modelo tiver o recurso.
 class Extras extends StatefulWidget {
   const Extras({super.key, required this.config, required this.principal, required this.aoAvisar});
@@ -129,18 +188,8 @@ class _ExtrasState extends State<Extras> {
 
   Future<void> _sirene() async {
     if (_sireneAte != null) return _pararSirene();
-    final sim = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Disparar a sirene?'),
-        content: const Text('A câmera vai tocar o alarme alto. Ele para sozinho em 30 segundos ou quando você tocar de novo.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Disparar')),
-        ],
-      ),
-    );
-    if (sim != true || !mounted) return;
+    final sim = await confirmarSirene(context);
+    if (!sim || !mounted) return;
     try {
       if (!modoDemo && !await _naCamera((d) => d.sirene(true))) throw DvripErro('a câmera recusou');
       if (!mounted) return;

@@ -7,9 +7,9 @@
 **Português** · [English](README.en.md)
 
 <p align="center">
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.svg" alt="Baixar o APK para Android (v1.0.3)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.svg" alt="Baixar o APK para Android (v1.0.4)" width="330"></a>
   &nbsp;&nbsp;
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.svg" alt="Baixar para Windows (v1.0.3)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.svg" alt="Baixar para Windows (v1.0.4)" width="330"></a>
 </p>
 
 <p align="center">
@@ -94,7 +94,7 @@ A posição fica gravada na câmera. O nome e a foto ficam no aparelho em que fo
 Os botões aparecem só se o seu modelo tiver o recurso.
 
 - **Segure e fale:** enquanto o botão está apertado, sua voz sai no alto-falante da câmera. Na primeira vez o celular pede para usar o microfone.
-- **Sirene:** pede confirmação antes. Para sozinha em 30 segundos.
+- **Sirene:** pede confirmação duas vezes, e o botão de disparar só libera depois de 3 segundos. Para sozinha em 30 segundos.
 - **Acender luz:** liga a luz branca na hora. Apertando de novo, ela volta como estava (serve para afastar alguém).
 - **Infravermelho:** liga a visão noturna em preto e branco na hora, e apertando de novo volta como estava. A luz infravermelha quase não aparece a olho nu: para assustar, use a luz branca.
 
