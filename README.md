@@ -7,15 +7,16 @@
 **Português** · [English](README.en.md)
 
 <p align="center">
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/download/v1.0.0/oDavyyCam-arm64.apk"><img src="docs/botoes/android.svg" alt="Baixar o APK para Android (v1.0.0)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.svg" alt="Baixar o APK para Android (v1.0.1)" width="330"></a>
   &nbsp;&nbsp;
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/download/v1.0.0/oDavyyCam-Windows.zip"><img src="docs/botoes/windows.svg" alt="Baixar para Windows (v1.0.0)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.svg" alt="Baixar para Windows (v1.0.1)" width="330"></a>
 </p>
 
 <p align="center">
-  Android 7 ou mais novo (<a href="https://github.com/odavyyy/odavyy-cam/releases/download/v1.0.0/oDavyyCam-32bits.apk">celular antigo de 32 bits</a>) · Windows 10 ou 11, 64 bits (testado no 11) ·
+  Android 7 ou mais novo (<a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-32bits.apk">celular antigo de 32 bits</a>) · Windows 10 ou 11, 64 bits (testado no 11) ·
   sem assinatura digital (<a href="#instalar">veja como instalar</a>) ·
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/download/v1.0.0/oDavyyCam-servidor.zip">servidor de gravação</a> · <a href="https://github.com/odavyyy/odavyy-cam/releases/latest">todas as versões</a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Windows.zip">versão portátil (.zip)</a> ·
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-servidor.zip">servidor de gravação</a> · <a href="https://github.com/odavyyy/odavyy-cam/releases/latest">todas as versões</a>
 </p>
 
 O oDavyy Cam mostra câmeras Wi-Fi XiongMai (as que usam o aplicativo iCSee) direto pela rede de casa,
@@ -56,8 +57,10 @@ As capturas são do app em modo de demonstração: no lugar das câmeras há fot
 
 **Windows**
 
-1. Baixe o `.zip` e extraia em uma pasta sua (não em Arquivos de Programas).
-2. Abra `odavyy_cam.exe`. Como o programa não tem assinatura digital, o SmartScreen pode avisar: **Mais informações → Executar assim mesmo**.
+1. Baixe o `oDavyyCam-Setup.exe` e abra. Como o programa não tem assinatura digital, o SmartScreen pode avisar: **Mais informações → Executar assim mesmo**.
+2. O instalador não pede senha de administrador e cria um atalho na área de trabalho. Para remover: **Configurações do Windows → Aplicativos**.
+
+Quem preferir não instalar pode usar a versão portátil: extraia o `.zip` em uma pasta sua e abra `odavyy_cam.exe`.
 
 O celular ou o computador precisa estar na mesma rede Wi-Fi da câmera.
 
@@ -106,7 +109,7 @@ Ligar ou desligar a gravação no cartão muda uma configuração dentro da câm
 
 Cada pessoa monta o seu: qualquer computador que fique ligado (Windows ou Linux), ou um celular antigo com Termux. Ele grava a lente principal em arquivos de 5 minutos.
 
-1. Baixe o [`oDavyyCam-servidor.zip`](https://github.com/odavyyy/odavyy-cam/releases/download/v1.0.0/oDavyyCam-servidor.zip) no computador que vai ser o servidor e extraia. Os comandos abaixo ficam na pasta `gravador`.
+1. Baixe o [`oDavyyCam-servidor.zip`](https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-servidor.zip) no computador que vai ser o servidor e extraia. Os comandos abaixo ficam na pasta `gravador`.
 2. Instale o [Python 3](https://www.python.org/downloads/) e o [ffmpeg](https://ffmpeg.org/download.html) nele.
 3. Inicie o servidor:
    - Windows: `iniciar_gravacao.bat`. Se perguntar sobre o firewall, permita. Se o celular não conectar, marque a rede de casa como **Particular** nas configurações de rede do Windows. Para começar junto com o Windows, rode `instalar_inicio.ps1`. O código aparece em `mostrar_codigo.bat`.
@@ -129,7 +132,7 @@ Testado num único modelo, XiongMai **X3-WE2Q** (três lentes), com o app no Win
 
 - **Com a câmera de verdade, no PC:** vídeo ao vivo, foto, gravação, movimento, busca da câmera na rede e o servidor de gravação.
 - **No celular, em modo de demonstração:** as telas, o nome das posições e a atualização até o instalador do Android abrir.
-- **Ainda não testado:** a foto automática das posições com a câmera de verdade, a instalação completa de uma atualização publicada,
+- **Ainda não testado:** a foto automática das posições com a câmera de verdade, a atualização completa no celular e no computador a partir de uma versão publicada,
   o celular conectando no servidor pelo Wi-Fi e o servidor em Linux ou Termux.
 
 ## Limitações
@@ -150,7 +153,8 @@ flutter build windows --release
 flutter build apk --release --split-per-abi
 ```
 
-`--dart-define=DEMO=true` gera o modo de demonstração. `ferramentas/gerar_logo.py` recria os ícones e
+`--dart-define=DEMO=true` gera o modo de demonstração. O instalador do Windows é feito com o [NSIS](https://nsis.sourceforge.io/) a partir de `instalador/instalador.nsi`.
+`ferramentas/gerar_logo.py` recria os ícones e
 `ferramentas/gerar_pagina.py`, o banner e os botões desta página.
 
 ## Autoria

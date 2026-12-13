@@ -10,7 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'tema.dart';
 
 /// Tem de ser igual à versão do pubspec.yaml.
-const versaoApp = '1.0.0';
+const versaoApp = '1.0.1';
 
 const _lancamento = String.fromEnvironment('ATUALIZAR_URL',
     defaultValue: 'https://api.github.com/repos/odavyyy/odavyy-cam/releases/latest');
@@ -54,8 +54,12 @@ Future<Lancamento> ultimoLancamento() async {
   }
 }
 
+/// No Windows, quem instalou recebe o instalador; quem usa a versão portátil, o .zip.
+bool get _instalado =>
+    File('${File(Platform.resolvedExecutable).parent.path}\\Desinstalar.exe').existsSync();
+
 String arquivoDesteAparelho() => Platform.isWindows
-    ? 'oDavyyCam-Windows.zip'
+    ? (_instalado ? 'oDavyyCam-Setup.exe' : 'oDavyyCam-Windows.zip')
     : (Abi.current() == Abi.androidArm64 ? 'oDavyyCam-arm64.apk' : 'oDavyyCam-32bits.apk');
 
 /// Baixa e confere o SHA-256 com o SHA256SUMS.txt do mesmo lançamento.
@@ -92,18 +96,23 @@ Future<File> baixarLancamento(Lancamento l, Directory pasta, void Function(doubl
   }
 }
 
-/// No Windows o .exe aberto não pode ser trocado: um script espera o app fechar, copia e reabre.
-/// Só os arquivos do pacote são substituídos; o camera.json ao lado fica como está.
-String roteiroWindows({required File zip, required String pastaApp, required String exe, required int processo}) {
+/// No Windows o .exe aberto não pode ser trocado: um script espera o app fechar, atualiza e reabre.
+/// Só os arquivos do app são substituídos; o camera.json ao lado fica como está.
+String roteiroWindows({required File pacote, required String pastaApp, required String exe, required int processo}) {
   String t(String s) => "'${s.replaceAll("'", "''")}'";
-  final temp = '${zip.parent.path}\\odavyycam-novo';
+  final temp = '${pacote.parent.path}\\odavyycam-novo';
   return [
     "\$ErrorActionPreference = 'Stop'",
     'Wait-Process -Id $processo -Timeout 30 -ErrorAction SilentlyContinue',
     'try {',
-    '  if (Test-Path -LiteralPath ${t(temp)}) { Remove-Item -LiteralPath ${t(temp)} -Recurse -Force }',
-    '  Expand-Archive -LiteralPath ${t(zip.path)} -DestinationPath ${t(temp)}',
-    "  Copy-Item -Path (Join-Path ${t(temp)} 'oDavyyCam\\*') -Destination ${t(pastaApp)} -Recurse -Force",
+    if (pacote.path.endsWith('.exe'))
+      // instalador silencioso; o /D vai por último e sem aspas, é assim que o NSIS lê
+      "  Start-Process -FilePath ${t(pacote.path)} -ArgumentList ${t('/S /D=$pastaApp')} -Wait"
+    else ...[
+      '  if (Test-Path -LiteralPath ${t(temp)}) { Remove-Item -LiteralPath ${t(temp)} -Recurse -Force }',
+      '  Expand-Archive -LiteralPath ${t(pacote.path)} -DestinationPath ${t(temp)}',
+      "  Copy-Item -Path (Join-Path ${t(temp)} 'oDavyyCam\\*') -Destination ${t(pastaApp)} -Recurse -Force",
+    ],
     '} finally { Start-Process -FilePath ${t(exe)} }',
   ].join('\n');
 }
@@ -121,7 +130,7 @@ Future<void> instalar(File arquivo) async {
   await teste.delete();
   await Process.start(
     'powershell.exe',
-    ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', roteiroWindows(zip: arquivo, pastaApp: pasta, exe: exe, processo: pid)],
+    ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', roteiroWindows(pacote: arquivo, pastaApp: pasta, exe: exe, processo: pid)],
     mode: ProcessStartMode.detached,
   );
   exit(0);

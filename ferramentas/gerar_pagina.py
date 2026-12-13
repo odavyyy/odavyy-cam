@@ -72,7 +72,7 @@ banner("banner.png", ["Sua câmera Wi-Fi,", "sem nuvem"],
 banner("banner.en.png", ["Your Wi-Fi camera,", "no cloud"],
        ["An Android and Windows app that talks straight", "to the camera over your home network."],
        ["No account", "No ads", "XiongMai (iCSee) cameras"])
-botao("android.svg", "Baixar para Android", "APK · v1.0.0 · 30 MB", True)
-botao("windows.svg", "Baixar para Windows", "Portátil .zip · v1.0.0 · 31 MB", False)
-botao("android.en.svg", "Download for Android", "APK · v1.0.0 · 30 MB", True)
-botao("windows.en.svg", "Download for Windows", "Portable .zip · v1.0.0 · 31 MB", False)
+botao("android.svg", "Baixar para Android", "APK · v1.0.1 · 30 MB", True)
+botao("windows.svg", "Baixar para Windows", "Instalador .exe · v1.0.1 · 24 MB", False)
+botao("android.en.svg", "Download for Android", "APK · v1.0.1 · 30 MB", True)
+botao("windows.en.svg", "Download for Windows", "Installer .exe · v1.0.1 · 24 MB", False)

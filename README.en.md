@@ -7,14 +7,15 @@
 [Português](README.md) · **English**
 
 <p align="center">
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/download/v1.0.0/oDavyyCam-arm64.apk"><img src="docs/botoes/android.en.svg" alt="Download the Android APK (v1.0.0)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.en.svg" alt="Download the Android APK (v1.0.1)" width="330"></a>
   &nbsp;&nbsp;
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/download/v1.0.0/oDavyyCam-Windows.zip"><img src="docs/botoes/windows.en.svg" alt="Download for Windows (v1.0.0)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.en.svg" alt="Download for Windows (v1.0.1)" width="330"></a>
 </p>
 
 <p align="center">
-  Android 7+ (<a href="https://github.com/odavyyy/odavyy-cam/releases/download/v1.0.0/oDavyyCam-32bits.apk">32-bit phones</a>) · 64-bit Windows 10 or 11 (tested on 11) · unsigned ·
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/download/v1.0.0/oDavyyCam-servidor.zip">recording server</a> · <a href="https://github.com/odavyyy/odavyy-cam/releases/latest">all versions</a>
+  Android 7+ (<a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-32bits.apk">32-bit phones</a>) · 64-bit Windows 10 or 11 (tested on 11) · unsigned ·
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Windows.zip">portable version (.zip)</a> ·
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-servidor.zip">recording server</a> · <a href="https://github.com/odavyyy/odavyy-cam/releases/latest">all versions</a>
 </p>
 
 oDavyy Cam shows XiongMai Wi-Fi cameras (the ones that use the iCSee app) straight over your home network,
