@@ -10,6 +10,13 @@ import 'demo.dart';
 import 'ptz.dart';
 import 'tema.dart';
 
+/// Ao voltar a uma posição, a foto só é trocada se tiver mais de uma semana, para não pesar o aparelho.
+/// A data está no nome do arquivo: posicao_2_<milissegundos>.jpg.
+bool fotoVencida(String? caminho, DateTime agora) {
+  final ms = int.tryParse(RegExp(r'_(\d+)\.jpg$').firstMatch(caminho ?? '')?.group(1) ?? '');
+  return ms == null || agora.difference(DateTime.fromMillisecondsSinceEpoch(ms)) >= const Duration(days: 7);
+}
+
 /// As seis posições salvas na câmera, cada uma com nome e foto guardados neste aparelho.
 class Posicoes extends StatefulWidget {
   const Posicoes({super.key, required this.config, required this.ptz, required this.foto, required this.aoAvisar});
@@ -26,7 +33,7 @@ class Posicoes extends StatefulWidget {
 
 class _PosicoesState extends State<Posicoes> {
   /// A câmera leva um tempo para chegar.
-  static const _viagem = Duration(seconds: 5);
+  static const _viagem = Duration(seconds: 10);
 
   bool _salvando = false;
   Timer? _espera;
@@ -51,11 +58,15 @@ class _PosicoesState extends State<Posicoes> {
       final antiga = _cfg.fotosPosicoes[n];
       _cfg.fotosPosicoes[n] = arquivo.path;
       await _cfg.salvar();
-      if (antiga != null && await File(antiga).exists()) await File(antiga).delete();
+      await _apagar(antiga);
       if (mounted) setState(() {});
     } on Object {
       // sem foto a posição continua funcionando
     }
+  }
+
+  Future<void> _apagar(String? foto) async {
+    if (foto != null && await File(foto).exists()) await File(foto).delete();
   }
 
   Future<String?> _pedirNome(int n, {required String titulo, required String explicacao, required String botao}) {
@@ -119,9 +130,13 @@ class _PosicoesState extends State<Posicoes> {
       if (salvar) {
         await _guardarNome(n, nome!);
         widget.aoAvisar('${_nome(n)} salva');
+        // o lugar mudou: a foto antiga sai mesmo que a nova falhe
+        await _apagar(_cfg.fotosPosicoes.remove(n));
+        await _cfg.salvar();
         await _fotografar(n);
       } else {
         widget.aoAvisar('Indo para ${_nome(n)}');
+        if (!fotoVencida(_cfg.fotosPosicoes[n], DateTime.now())) return;
         // a foto se atualiza quando ela chega, se ninguém mexer no caminho
         final movimentos = widget.ptz!.movimentos;
         _espera = Timer(_viagem, () {

@@ -5,6 +5,7 @@
 list(APPEND FLUTTER_PLUGIN_LIST
   gal
   media_kit_libs_windows_video
+  record_windows
   media_kit_video
 )
 

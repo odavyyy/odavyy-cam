@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+import 'rotina.dart';
+
 /// Uma lente do aparelho. O canal é a posição na lista (0, 1, 2…).
 class Lente {
   Lente(this.nome, {this.movel = false});
@@ -32,6 +34,9 @@ class Config {
   })  : lentes = lentes ?? [Lente('Câmera', movel: true)],
         nomesPosicoes = nomesPosicoes ?? {},
         fotosPosicoes = fotosPosicoes ?? {};
+
+  /// Volta automática, visita e ronda. Vem tudo desligado.
+  Rotina rotina = Rotina();
 
   /// Número da posição → nome dado pelo usuário e arquivo da foto.
   final Map<int, String> nomesPosicoes, fotosPosicoes;
@@ -92,7 +97,7 @@ class Config {
         senha: j['password'] ?? '',
         portaRtsp: j['rtsp_port'] ?? 554,
         portaDvrip: j['dvrip_port'] ?? 34567,
-      );
+      )..rotina = Rotina.de(j['rotina']);
     } on Exception {
       return Config();
     }
@@ -114,6 +119,7 @@ class Config {
       'pasta_local': pastaLocal,
       'posicoes': {for (final e in nomesPosicoes.entries) '${e.key}': e.value},
       'fotos_posicoes': {for (final e in fotosPosicoes.entries) '${e.key}': e.value},
+      'rotina': rotina.toJson(),
     }));
   }
 }

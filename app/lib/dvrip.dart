@@ -10,6 +10,7 @@ import 'config.dart';
 /// Protocolo DVRIP/Sofia (porta 34567) das câmeras XiongMai.
 class Msg {
   static const login = 1000, logout = 1001, keepAlive = 1006, ptz = 1400;
+  static const recursos = 1360, talkData = 1432, talkStart = 1430, talkClaim = 1434, remoto = 4000;
   static const configSet = 1040, configGet = 1042;
   static const monitorStart = 1410, monitorClaim = 1413;
 }
@@ -121,8 +122,11 @@ class Dvrip {
   }
 
   void enviar(int msg, Map<String, dynamic> dados) {
+    _mandar(msg, [...utf8.encode(jsonEncode(dados)), 10, 0]);
+  }
+
+  void _mandar(int msg, List<int> corpo) {
     if (fechada) return;
-    final corpo = [...utf8.encode(jsonEncode(dados)), 10, 0];
     final cab = ByteData(20)
       ..setUint8(0, 0xff)
       ..setUint32(4, _sessao, Endian.little)
@@ -192,6 +196,74 @@ class Dvrip {
     final r = await _pedir(Msg.configSet, {'Name': 'Record', 'SessionID': _idSessao, 'Record': lista});
     return _okCodes.contains(r['Ret']);
   }
+
+  /// O que este modelo tem, para a tela só mostrar o que funciona.
+  Future<({bool falar, bool sirene, bool luz})> recursos() async {
+    final j = await _pedir(Msg.recursos, {'Name': 'SystemFunction', 'SessionID': _idSessao});
+    final outras = j['SystemFunction']?['OtherFunction'], alarmes = j['SystemFunction']?['AlarmFunction'];
+    return (
+      falar: outras?['SupportTwoWayVoiceTalk'] == true,
+      sirene: alarmes?['ManuAlertAlarm'] == true || alarmes?['OneKeyManulAlarm'] == true,
+      luz: outras?['SupportCameraWhiteLight'] == true,
+    );
+  }
+
+  Future<bool> _mudarConfig(String nome, Object valor) async =>
+      _okCodes.contains((await _pedir(Msg.configSet, {'Name': nome, 'SessionID': _idSessao, nome: valor}))['Ret']);
+
+  /// Luz branca: Close, KeepOpen, Auto ou Intelligent.
+  Future<String?> modoLuz() async => ((await lerConfig('Camera.WhiteLight')) as Map?)?['WorkMode'] as String?;
+
+  /// Só o modo muda: horário e brilho que a pessoa já tinha ficam como estão.
+  Future<bool> mudarLuz(String modo) async {
+    final luz = await lerConfig('Camera.WhiteLight');
+    if (luz is! Map) return false;
+    return _mudarConfig('Camera.WhiteLight', luz..['WorkMode'] = modo);
+  }
+
+  /// Visão noturna da lente principal (0 a 5, o "DayNightColor" da câmera).
+  Future<int?> visaoNoturna() async {
+    final lista = await lerConfig('Camera.Param');
+    if (lista is! List || lista.isEmpty) return null;
+    return int.tryParse('${lista.first['DayNightColor']}');
+  }
+
+  Future<bool> mudarVisaoNoturna(int modo) async {
+    final lista = await lerConfig('Camera.Param');
+    if (lista is! List || lista.isEmpty) return false;
+    (lista.first as Map)['DayNightColor'] = '0x${modo.toRadixString(16).padLeft(8, '0')}';
+    return _mudarConfig('Camera.Param', lista);
+  }
+
+  Future<bool> sirene(bool tocar) async {
+    final r = await _pedir(Msg.remoto, {
+      'Name': 'OPRemoteCtrl',
+      'SessionID': _idSessao,
+      'OPRemoteCtrl': {
+        'Type': 'ManuIntelAlarm',
+        'msg': tocar ? '0x00000001' : '0x00000000',
+        'P1': '0x00000000',
+        'P2': '0x00000000',
+      },
+    });
+    return _okCodes.contains(r['Ret']);
+  }
+
+  /// Abre o alto-falante. Use uma conexão só para isso: ela fica ocupada enquanto se fala.
+  Future<void> abrirFala() async {
+    Map<String, dynamic> pedido(String acao) => {
+          'Name': 'OPTalk',
+          'SessionID': _idSessao,
+          'OPTalk': {'Action': acao, 'AudioFormat': {'EncodeType': 'G711_ALAW'}},
+        };
+    final r = await _pedir(Msg.talkClaim, pedido('Claim'));
+    if (!_okCodes.contains(r['Ret'])) throw DvripErro('A câmera recusou o áudio (código ${r['Ret']}).');
+    enviar(Msg.talkStart, pedido('Start'));
+  }
+
+  /// Um pedaço de áudio G.711 A-law, 8 kHz, com o cabeçalho da XiongMai.
+  void enviarFala(List<int> alaw) =>
+      _mandar(Msg.talkData, [0, 0, 1, 0xfa, 14, 2, alaw.length & 0xff, alaw.length >> 8, ...alaw]);
 
   /// Canais que têm motor configurado (só leitura).
   Future<Set<int>> canaisMoveis() async {

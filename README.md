@@ -7,9 +7,9 @@
 **Português** · [English](README.en.md)
 
 <p align="center">
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.svg" alt="Baixar o APK para Android (v1.0.1)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.svg" alt="Baixar o APK para Android (v1.0.2)" width="330"></a>
   &nbsp;&nbsp;
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.svg" alt="Baixar para Windows (v1.0.1)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.svg" alt="Baixar para Windows (v1.0.2)" width="330"></a>
 </p>
 
 <p align="center">
@@ -84,10 +84,28 @@ Para mudar o IP, o usuário ou a senha depois, use o botão de **Ajustes** no al
 ## Posições da câmera
 
 - **Salvar:** mova a câmera até o lugar, toque em **Salvar atual**, escolha um dos 6 quadros e dê um nome. A foto é tirada na hora.
-- **Ir:** toque no quadro. Cerca de 5 segundos depois, se ninguém tiver mexido, a foto é atualizada.
+- **Ir:** toque no quadro. Se a foto tiver mais de uma semana, ela é trocada 10 segundos depois, desde que ninguém mexa na câmera. A anterior é apagada.
 - **Renomear:** segure o quadro (no computador, clique com o botão direito).
 
 A posição fica gravada na câmera. O nome e a foto ficam no aparelho em que foram criados.
+
+## Falar, sirene e luz
+
+Os botões aparecem só se o seu modelo tiver o recurso.
+
+- **Segure e fale:** enquanto o botão está apertado, sua voz sai no alto-falante da câmera. Na primeira vez o celular pede para usar o microfone.
+- **Sirene:** pede confirmação antes. Para sozinha em 30 segundos.
+- **Luz e noite:** luz branca (apagada, acesa, automática, inteligente) e visão noturna (infravermelho, preto e branco, colorida). A escolha fica salva na câmera; para voltar atrás, escolha a opção que estava marcada antes.
+
+## Voltar sozinha e ronda
+
+Em **Voltar sozinha e ronda**, abaixo das posições (salve as posições antes):
+
+- **Voltar para um lugar** (o portão, por exemplo) quando ninguém mexer por alguns minutos.
+- **Olhar outro lugar** (os fundos) de tempos em tempos e voltar.
+- **Ronda:** à noite, passar pelas posições escolhidas, uma depois da outra.
+
+Vem tudo desligado e **só funciona com o app aberto**: no celular, ao sair do app, para. Ligue em um aparelho só: ele não sabe quando alguém está olhando por outro, e pode mover a câmera mesmo assim.
 
 ## Atualizar
 
@@ -132,7 +150,7 @@ Testado num único modelo, XiongMai **X3-WE2Q** (três lentes), com o app no Win
 
 - **Com a câmera de verdade, no PC:** vídeo ao vivo, foto, gravação, movimento, busca da câmera na rede e o servidor de gravação.
 - **No celular, em modo de demonstração:** as telas, o nome das posições e a atualização até o instalador do Android abrir.
-- **Ainda não testado:** a foto automática das posições com a câmera de verdade, a atualização completa no celular e no computador a partir de uma versão publicada,
+- **Ainda não testado:** falar pela câmera, a sirene, a troca de luz e de visão noturna e os movimentos automáticos com a câmera de verdade; a foto automática das posições com a câmera de verdade, a atualização completa no celular e no computador a partir de uma versão publicada,
   o celular conectando no servidor pelo Wi-Fi e o servidor em Linux ou Termux.
 
 ## Limitações

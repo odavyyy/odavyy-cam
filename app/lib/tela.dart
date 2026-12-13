@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -8,11 +9,14 @@ import 'ajustes.dart';
 import 'camera.dart';
 import 'config.dart';
 import 'demo.dart';
+import 'extras.dart';
 import 'gravacoes.dart';
 import 'marca.dart';
 import 'painel.dart';
 import 'posicoes.dart';
 import 'ptz.dart';
+import 'rotina.dart';
+import 'tela_rotina.dart';
 import 'tema.dart';
 
 /// Ao vivo: uma lente em destaque, as outras embaixo, controles ao lado (ou abaixo, no celular).
@@ -32,6 +36,9 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
   int _destaque = 0;
   bool _cheia = false;
   bool _solto = false;
+  late Vigia _vigia = Vigia(_config.rotina, DateTime.now());
+  Timer? _relogio;
+  int _movimentos = 0;
 
   static final _teclas = <LogicalKeyboardKey, String>{
     LogicalKeyboardKey.arrowUp: 'DirectionUp',
@@ -44,6 +51,7 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _relogio = Timer.periodic(const Duration(seconds: 5), (_) => _automatico());
     if (_config.completa) {
       _ligar();
     } else {
@@ -54,6 +62,8 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
   void _ligar() {
     _ptz?.fechar();
     _ptz = modoDemo ? null : ControlePtz(_config);
+    _movimentos = 0;
+    _vigia = Vigia(_config.rotina, DateTime.now());
     for (final c in _cameras) {
       c.dispose();
     }
@@ -75,6 +85,34 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
     if (!mounted) return;
     await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => TelaAjustes(config: _config)));
     if (mounted && _config.completa) _ligar();
+  }
+
+  /// Movimentos automáticos. Qualquer comando da pessoa zera a espera.
+  Future<void> _automatico() async {
+    final ptz = _ptz;
+    if (ptz == null || !_config.rotina.ligada) return;
+    final agora = DateTime.now();
+    if (ptz.movimentos != _movimentos) {
+      _movimentos = ptz.movimentos;
+      _vigia.usou(agora);
+      return;
+    }
+    final posicao = _vigia.decidir(agora);
+    if (posicao == null) return;
+    final envio = ptz.preset('GotoPreset', posicao);
+    _movimentos = ptz.movimentos;
+    try {
+      await envio;
+    } on Object {
+      // câmera fora do ar: tenta de novo na próxima vez
+    }
+  }
+
+  Future<void> _rotina() async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => TelaRotina(config: _config)));
+    if (!mounted) return;
+    _vigia = Vigia(_config.rotina, DateTime.now());
+    setState(() {});
   }
 
   /// As lentes continuam ao vivo por baixo desta tela.
@@ -100,6 +138,7 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _relogio?.cancel();
     _ptz?.fechar();
     for (final c in _cameras) {
       c.dispose();
@@ -306,6 +345,7 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
                 // o som só vem pelo RTSP, na primeira lente
                 alvo.canal == 0 && !modoDemo ? alvo.alternarSom : null),
           ]),
+          Extras(config: _config, principal: _cameras.first, aoAvisar: _avisar),
           if (alvo.movel) ...[
             SizedBox(height: MediaQuery.sizeOf(context).height < 500 ? 8 : 24),
             PainelPtz(
@@ -323,6 +363,12 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
             const Text('Esta lente é fixa.', textAlign: TextAlign.center, style: TextStyle(color: Cores.apagado)),
           ],
           const SizedBox(height: 16),
+          if (_cameras.any((c) => c.movel))
+            TextButton.icon(
+              onPressed: _rotina,
+              icon: const Icon(Icons.update, size: 18),
+              label: Text(_config.rotina.ligada ? 'Movimentos automáticos: ligados' : 'Voltar sozinha e ronda'),
+            ),
           TextButton.icon(
             onPressed: _gravacoes,
             icon: const Icon(Icons.video_library_outlined, size: 18),

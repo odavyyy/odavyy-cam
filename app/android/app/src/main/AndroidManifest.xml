@@ -3,6 +3,8 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
     <!-- só para instalar uma versão nova do próprio app, quando você pede -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <!-- só enquanto você segura o botão de falar -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
         android:label="oDavyy Cam"
         android:requestLegacyExternalStorage="true"
