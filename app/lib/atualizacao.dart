@@ -10,7 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'tema.dart';
 
 /// Tem de ser igual à versão do pubspec.yaml.
-const versaoApp = '1.0.4';
+const versaoApp = '1.0.5';
 
 const _lancamento = String.fromEnvironment('ATUALIZAR_URL',
     defaultValue: 'https://api.github.com/repos/odavyyy/odavyy-cam/releases/latest');
@@ -128,9 +128,13 @@ Future<void> instalar(File arquivo) async {
   final teste = File('$pasta\\.escrita');
   await teste.writeAsString('');
   await teste.delete();
+  // PowerShell solto direto do app (sem console) nem chega a rodar: quem o abre é o "start" do cmd.
+  // Vai num arquivo, com BOM para o PowerShell entender acentos no caminho.
+  final roteiro = File('${arquivo.parent.path}\\odavyycam-atualizar.ps1');
+  await roteiro.writeAsString('\uFEFF${roteiroWindows(pacote: arquivo, pastaApp: pasta, exe: exe, processo: pid)}\n', flush: true);
   await Process.start(
-    'powershell.exe',
-    ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', roteiroWindows(pacote: arquivo, pastaApp: pasta, exe: exe, processo: pid)],
+    'cmd.exe',
+    ['/c', 'start', '', '/min', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', roteiro.path],
     mode: ProcessStartMode.detached,
   );
   exit(0);

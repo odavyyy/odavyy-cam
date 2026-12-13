@@ -7,9 +7,9 @@
 **Português** · [English](README.en.md)
 
 <p align="center">
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.svg" alt="Baixar o APK para Android (v1.0.4)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.svg" alt="Baixar o APK para Android (v1.0.5)" width="330"></a>
   &nbsp;&nbsp;
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.svg" alt="Baixar para Windows (v1.0.4)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.svg" alt="Baixar para Windows (v1.0.5)" width="330"></a>
 </p>
 
 <p align="center">
@@ -116,6 +116,8 @@ baixa o arquivo, confere o SHA-256 com o `SHA256SUMS.txt` e instala.
 A partir da 1.0.4, o app também procura sozinho ao abrir: se houver versão nova, aparece uma faixa na tela
 inicial com o botão **Atualizar**. Nada é baixado sem você tocar nele.
 No Android, o sistema ainda pede a sua confirmação para instalar.
+
+No Windows, as versões 1.0.0 a 1.0.4 fecham e não atualizam: baixe o `oDavyyCam-Setup.exe` e instale por cima uma vez.
 
 ## Onde gravar
 
