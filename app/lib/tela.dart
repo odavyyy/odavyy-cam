@@ -319,6 +319,8 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
         ),
       );
 
+  final _chaveExtras = GlobalKey();
+
   Widget _controles() {
     final alvo = _cameras[_destaque];
     return ListenableBuilder(
@@ -356,7 +358,8 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
                 // o som só vem pelo RTSP, na primeira lente
                 alvo.canal == 0 && !modoDemo ? alvo.alternarSom : null),
           ]),
-          Extras(config: _config, principal: _cameras.first, aoAvisar: _avisar),
+          // a chave mantém os botões (e a sirene tocando) quando o celular vira
+          Extras(key: _chaveExtras, config: _config, principal: _cameras.first, aoAvisar: _avisar),
           if (alvo.movel) ...[
             SizedBox(height: MediaQuery.sizeOf(context).height < 500 ? 8 : 24),
             PainelPtz(

@@ -249,17 +249,27 @@ class Dvrip {
     return _okCodes.contains(r['Ret']);
   }
 
+  Map<String, dynamic> _pedidoDeFala(String acao) => {
+        'Name': 'OPTalk',
+        'SessionID': _idSessao,
+        'OPTalk': {'Action': acao, 'AudioFormat': {'EncodeType': 'G711_ALAW'}},
+      };
+
   /// Abre o alto-falante. Use uma conexão só para isso: ela fica ocupada enquanto se fala.
   Future<void> abrirFala() async {
-    Map<String, dynamic> pedido(String acao) => {
-          'Name': 'OPTalk',
-          'SessionID': _idSessao,
-          'OPTalk': {'Action': acao, 'AudioFormat': {'EncodeType': 'G711_ALAW'}},
-        };
-    final r = await _pedir(Msg.talkClaim, pedido('Claim'));
-    if (!_okCodes.contains(r['Ret'])) throw DvripErro('A câmera recusou o áudio (código ${r['Ret']}).');
-    enviar(Msg.talkStart, pedido('Start'));
+    for (var tentativa = 1;; tentativa++) {
+      final r = await _pedir(Msg.talkClaim, _pedidoDeFala('Claim'));
+      if (_okCodes.contains(r['Ret'])) break;
+      // 503 = ocupado. Uma fala que acabou sem avisar segura a câmera por pouco mais de 1 segundo.
+      if (r['Ret'] != 503) throw DvripErro('A câmera recusou o áudio (código ${r['Ret']}).');
+      if (tentativa >= 15) throw DvripErro('Outro aparelho está falando pela câmera. Tente de novo.');
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    }
+    enviar(Msg.talkStart, _pedidoDeFala('Start'));
   }
+
+  /// Avisa que acabou de falar. Sem isto a câmera continua "ocupada" e recusa o próximo aperto.
+  void pararFala() => enviar(Msg.talkStart, _pedidoDeFala('Stop'));
 
   /// Um pedaço de áudio G.711 A-law, 8 kHz, com o cabeçalho da XiongMai.
   void enviarFala(List<int> alaw) =>

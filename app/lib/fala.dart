@@ -47,6 +47,7 @@ class Fala {
       fala._assinatura = som.listen(fala._enviar);
       return fala;
     } on Object {
+      camera?.pararFala();
       camera?.fechar();
       await microfone.dispose();
       rethrow;
@@ -68,9 +69,14 @@ class Fala {
   }
 
   Future<void> parar() async {
-    await _assinatura?.cancel();
-    await _microfone.stop();
-    await _microfone.dispose();
-    _camera.fechar();
+    try {
+      await _assinatura?.cancel();
+      await _microfone.stop();
+      await _microfone.dispose();
+    } finally {
+      _camera.pararFala();
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      _camera.fechar();
+    }
   }
 }

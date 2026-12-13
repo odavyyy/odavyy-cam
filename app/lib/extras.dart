@@ -90,11 +90,11 @@ class _ExtrasState extends State<Extras> {
   static String _lidoDe = '';
 
   _Recursos? _tem;
-  bool _apertado = false;
+  bool _apertado = false, _pronto = false;
   Fala? _fala;
   int _vez = 0; // cada aperto do botão: resposta atrasada de um aperto antigo é descartada
   Timer? _denovo;
-  bool _som = false;
+  bool _mudei = false; // o som ao vivo foi calado por aqui e precisa voltar
   Timer? _sireneAte;
   bool _luzLigada = false, _infraLigado = false, _ocupado = false;
 
@@ -140,37 +140,53 @@ class _ExtrasState extends State<Extras> {
     _apertado = false;
     _denovo?.cancel();
     _fala?.parar();
+    _voltarSom();
     // sair da tela não pode deixar a sirene tocando
     if (_sireneAte != null) _pararSirene();
     super.dispose();
   }
 
+  // comSom muda na hora em que alternarSom é chamado, então apertos seguidos não se atrapalham
+  Future<void> _calarSom() async {
+    if (_mudei || !widget.principal.comSom) return;
+    _mudei = true;
+    await widget.principal.alternarSom();
+  }
+
+  Future<void> _voltarSom() async {
+    if (!_mudei) return;
+    _mudei = false;
+    if (!widget.principal.comSom) await widget.principal.alternarSom();
+  }
+
   Future<void> _falar(bool sim) async {
     if (sim == _apertado) return;
-    setState(() => _apertado = sim);
+    setState(() {
+      _apertado = sim;
+      _pronto = modoDemo && sim;
+    });
     final vez = ++_vez;
     if (modoDemo) return;
     if (!sim) {
       final fala = _fala;
       _fala = null;
       await fala?.parar();
-      if (_som) await widget.principal.alternarSom();
-      _som = false;
+      // apertou de novo enquanto fechava: o som continua calado para a nova fala
+      if (vez == _vez) await _voltarSom();
       return;
     }
-    _som = widget.principal.comSom;
-    if (_som) await widget.principal.alternarSom();
+    await _calarSom();
     try {
       final fala = await Fala.abrir(_cfg);
       // soltou antes de a câmera responder
       if (vez != _vez || !mounted) return await fala.parar();
       _fala = fala;
-      widget.aoAvisar('Pode falar');
+      setState(() => _pronto = true);
     } on Object catch (e) {
+      if (vez != _vez || !mounted) return;
       widget.aoAvisar('Não consegui falar: ${_motivo(e)}');
-      if (_som) await widget.principal.alternarSom();
-      _som = false;
-      if (mounted) setState(() => _apertado = false);
+      setState(() => _apertado = false);
+      await _voltarSom();
     }
   }
 
@@ -295,7 +311,7 @@ class _ExtrasState extends State<Extras> {
             onPointerCancel: (_) => _falar(false),
             child: MouseRegion(
               cursor: SystemMouseCursors.click,
-              child: _botao(Icons.mic_none, _apertado ? 'Falando' : 'Segure e fale', ativo: _apertado),
+              child: _botao(Icons.mic_none, !_apertado ? 'Segure e fale' : (_pronto ? 'Pode falar' : 'Aguarde…'), ativo: _apertado),
             ),
           ),
         ),
