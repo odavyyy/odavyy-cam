@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
 import 'ajustes.dart';
+import 'atualizacao.dart';
 import 'camera.dart';
 import 'config.dart';
 import 'demo.dart';
@@ -445,7 +446,12 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
               ],
             ),
       body: SafeArea(
-        child: _cameras.isEmpty ? const SizedBox() : LayoutBuilder(builder: (_, limites) => _corpo(limites)),
+        child: Column(children: [
+          if (!modoDemo) Visibility(visible: !_cheia, maintainState: true, child: const AvisoAtualizacao()),
+          Expanded(
+            child: _cameras.isEmpty ? const SizedBox() : LayoutBuilder(builder: (_, limites) => _corpo(limites)),
+          ),
+        ]),
       ),
     );
     // setas do teclado movem a câmera enquanto pressionadas

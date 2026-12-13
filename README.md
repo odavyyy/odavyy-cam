@@ -111,7 +111,10 @@ Vem tudo desligado e **só funciona com o app aberto**: no celular, ao sair do a
 ## Atualizar
 
 Em **Ajustes**, no fim da tela, toque em **Procurar atualização**. O app consulta as releases deste repositório,
-baixa o arquivo, confere o SHA-256 com o `SHA256SUMS.txt` e instala. Nada é verificado sem você pedir.
+baixa o arquivo, confere o SHA-256 com o `SHA256SUMS.txt` e instala.
+
+A partir da 1.0.4, o app também procura sozinho ao abrir: se houver versão nova, aparece uma faixa na tela
+inicial com o botão **Atualizar**. Nada é baixado sem você tocar nele.
 No Android, o sistema ainda pede a sua confirmação para instalar.
 
 ## Onde gravar
@@ -142,8 +145,8 @@ O servidor usa só a rede de casa, sem criptografia, inclusive quando recebe a s
 
 ## O que acessa a internet
 
-A câmera, o app e o servidor conversam só pela rede de casa. O app acessa o GitHub quando você toca em
-**Procurar atualização** ou **Atualizar agora**. Não há telemetria, conta nem servidor nosso.
+A câmera, o app e o servidor conversam só pela rede de casa. O app acessa o GitHub para ver se há versão nova
+(ao abrir) e para baixá-la quando você pede. Não há telemetria, conta nem servidor nosso.
 
 ## O que foi testado, e o que não
 

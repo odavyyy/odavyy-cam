@@ -136,7 +136,7 @@ Future<void> instalar(File arquivo) async {
   exit(0);
 }
 
-/// O trecho "Versão e atualização" da tela de ajustes. Nada é verificado sozinho.
+/// O trecho "Versão e atualização" da tela de ajustes.
 class Atualizacao extends StatefulWidget {
   const Atualizacao({super.key});
 
@@ -203,5 +203,111 @@ class _AtualizacaoState extends State<Atualizacao> {
       ],
       if (_aviso != null) ...[const SizedBox(height: 8), Text(_aviso!, style: const TextStyle(color: Cores.texto2))],
     ]);
+  }
+}
+
+/// Faixa na tela inicial quando há versão nova. Procura ao abrir o app e ao voltar para ele
+/// depois de algumas horas; sem internet, não mostra nada.
+class AvisoAtualizacao extends StatefulWidget {
+  const AvisoAtualizacao({super.key, this.buscar = ultimoLancamento});
+  final Future<Lancamento> Function() buscar;
+
+  @override
+  State<AvisoAtualizacao> createState() => _AvisoAtualizacaoState();
+}
+
+class _AvisoAtualizacaoState extends State<AvisoAtualizacao> with WidgetsBindingObserver {
+  static const _intervalo = Duration(hours: 6);
+
+  Lancamento? _nova;
+  DateTime? _procurou;
+  bool _baixando = false, _fechado = false;
+  double? _parte;
+  String? _erro;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _procurar();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState estado) {
+    if (estado == AppLifecycleState.resumed) _procurar();
+  }
+
+  Future<void> _procurar() async {
+    final agora = DateTime.now();
+    if (_procurou != null && agora.difference(_procurou!) < _intervalo) return;
+    _procurou = agora;
+    try {
+      final l = await widget.buscar();
+      if (!mounted || !maisNova(l.versao, versaoApp)) return;
+      setState(() {
+        if (_nova?.versao != l.versao) _fechado = false;
+        _nova = l;
+      });
+    } on Object {
+      _procurou = null; // tenta de novo da próxima vez
+    }
+  }
+
+  Future<void> _atualizar() async {
+    setState(() {
+      _baixando = true;
+      _erro = null;
+    });
+    try {
+      final arquivo = await baixarLancamento(_nova!, await getTemporaryDirectory(), (p) {
+        if (mounted) setState(() => _parte = p);
+      });
+      await instalar(arquivo);
+    } on Object {
+      _erro = 'Não consegui atualizar. Confira a internet e tente de novo.';
+    }
+    if (mounted) {
+      setState(() {
+        _baixando = false;
+        _parte = null;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final nova = _nova;
+    if (nova == null || _fechado) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: Cores.elevado,
+        border: Border.all(color: Cores.ambar),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Text(_erro ?? 'Tem versão nova: ${nova.versao}')),
+          const SizedBox(width: 8),
+          FilledButton(
+            onPressed: _baixando ? null : _atualizar,
+            child: Text(_baixando ? 'Baixando ${((_parte ?? 0) * 100).round()}%' : 'Atualizar'),
+          ),
+          IconButton(
+            tooltip: 'Depois',
+            icon: const Icon(Icons.close),
+            onPressed: _baixando ? null : () => setState(() => _fechado = true),
+          ),
+        ]),
+        if (_baixando) ...[const SizedBox(height: 8), LinearProgressIndicator(value: _parte)],
+      ]),
+    );
   }
 }
