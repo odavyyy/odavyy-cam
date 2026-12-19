@@ -5,6 +5,7 @@ import 'atualizacao.dart';
 import 'demo.dart';
 import 'dvrip.dart';
 import 'marca.dart';
+import 'onde_gravar.dart';
 import 'tela_servidor.dart';
 import 'tema.dart';
 
@@ -349,6 +350,10 @@ class _TelaAjustesState extends State<TelaAjustes> {
                   ],
                   const SizedBox(height: 16),
                   FilledButton(onPressed: _testando ? null : _salvar, child: Text(_testando ? 'Conectando…' : 'Salvar')),
+                ],
+                if (!primeira || widget.config.servidorHost.isNotEmpty) ...[
+                  _titulo('Onde salvar as gravações'),
+                  AjustesGravacao(config: widget.config),
                 ],
                 const SizedBox(height: 48),
                 const Atualizacao(),

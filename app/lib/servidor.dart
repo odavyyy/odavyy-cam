@@ -48,6 +48,43 @@ Future<bool> _cumprimentar(String ip, int porta) async {
   }
 }
 
+/// O endereço guardado não respondeu.
+class ServidorSumiu implements Exception {
+  @override
+  String toString() => 'Não achei o servidor. Ele está ligado e na mesma rede?';
+}
+
+bool _redeDeCasa(String host) => RegExp(r'^(192\.168|10|172\.(1[6-9]|2\d|3[01]))\.').hasMatch(host);
+
+/// O roteador pode trocar o IP do servidor. Procura na rede e só troca por um gravador que aceite o mesmo código.
+Future<bool> reencontrarServidor(Config cfg, {Set<String>? redes, Future<void> Function()? salvar}) async {
+  final partes = cfg.servidorHost.split(':'), porta = partes.length > 1 ? int.tryParse(partes.last) ?? 8780 : 8780;
+  if (redes == null && !_redeDeCasa(partes.first)) return false; // endereço de fora (Tailscale): não é o IP de casa que mudou
+  for (final achado in await procurarServidores(redes ?? await redesLocais(), porta: porta)) {
+    if (!achado.confirmado) continue;
+    final novo = '${achado.ip}:$porta';
+    try {
+      await ServidorGravacao(novo, cfg.servidorCodigo).estado();
+    } on Object {
+      continue; // é o gravador de outra pessoa
+    }
+    cfg.servidorHost = novo;
+    await (salvar ?? cfg.salvar)();
+    return true;
+  }
+  return false;
+}
+
+/// Faz o pedido; se o servidor sumiu do endereço guardado, procura o novo e tenta mais uma vez.
+Future<T> comServidor<T>(Config cfg, Future<T> Function(ServidorGravacao s) pedido) async {
+  try {
+    return await pedido(ServidorGravacao(cfg.servidorHost, cfg.servidorCodigo));
+  } on ServidorSumiu {
+    if (!await reencontrarServidor(cfg)) rethrow;
+    return pedido(ServidorGravacao(cfg.servidorHost, cfg.servidorCodigo));
+  }
+}
+
 /// Conversa com o servidor de gravação (gravador/gravar.py) na rede local.
 class ServidorGravacao {
   ServidorGravacao(String endereco, this.codigo)
@@ -79,7 +116,7 @@ class ServidorGravacao {
       if (r.statusCode != 200) throw Exception('O servidor respondeu ${r.statusCode}.');
       return await ler(r);
     } on SocketException {
-      throw Exception('Não achei o servidor. Ele está ligado e na mesma rede?');
+      throw ServidorSumiu();
     } finally {
       http.close();
     }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'config.dart';
 import 'demo.dart';
+import 'onde_gravar.dart';
 import 'servidor.dart';
 import 'tema.dart';
 import 'tela_videos.dart';
@@ -20,7 +21,7 @@ class _TelaServidorState extends State<TelaServidor> {
   late final _porta = TextEditingController(
       text: widget.config.servidorHost.contains(':') ? widget.config.servidorHost.split(':').last : '8780');
   late final _codigo = TextEditingController(text: widget.config.servidorCodigo);
-  final _outraPasta = TextEditingController(), _limite = TextEditingController();
+  final _limite = TextEditingController();
 
   Map<String, dynamic>? _estado;
   List<Map<String, dynamic>> _discos = [];
@@ -53,7 +54,7 @@ class _TelaServidorState extends State<TelaServidor> {
 
   @override
   void dispose() {
-    for (final c in [_endereco, _porta, _codigo, _outraPasta, _limite]) {
+    for (final c in [_endereco, _porta, _codigo, _limite]) {
       c.dispose();
     }
     super.dispose();
@@ -78,11 +79,11 @@ class _TelaServidorState extends State<TelaServidor> {
     if (mounted) setState(() => _ocupado = false);
   }
 
-  Future<void> _ler() => _pedir(() async {
-        final e = await _servidor.estado();
-        _discos = await _servidor.discos();
+  Future<void> _ler() => _pedir(() => comServidor(_cfg, (s) async {
+        final e = await s.estado();
+        _discos = await s.discos();
         return e;
-      });
+      }));
 
   Future<void> _procurar() async {
     setState(() {
@@ -360,23 +361,12 @@ class _TelaServidorState extends State<TelaServidor> {
       const SizedBox(height: 8),
       _dobra('Avançado', [
         _texto('Onde salvar no servidor', cor: Cores.texto2),
-        for (final d in _discos)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.storage_outlined),
-            title: Text('${d['disco']}'),
-            subtitle: _texto('${d['livre_gb']} GB livres'),
-            trailing: '${e['pasta']}'.startsWith('${d['disco']}') ? const Icon(Icons.check, color: Cores.ambar) : null,
-            onTap: _ocupado ? null : () => _pedir(() => _servidor.escolherDisco('${d['disco']}')),
-          ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _outraPasta,
-          autocorrect: false,
-          decoration: const InputDecoration(labelText: 'Ou outra pasta (caminho completo)'),
-          onSubmitted: (v) => v.trim().isEmpty ? null : _pedir(() => _servidor.escolherPasta(v.trim())),
+        EscolherDisco(
+          pasta: '${e['pasta'] ?? ''}',
+          discos: _discos,
+          aoDisco: _ocupado ? null : (d) => _pedir(() => _servidor.escolherDisco(d)),
+          aoPasta: _ocupado ? null : (p) => _pedir(() => _servidor.escolherPasta(p)),
         ),
-        if ('${e['pasta'] ?? ''}'.isNotEmpty) ...[const SizedBox(height: 8), _texto('Pasta atual: ${e['pasta']}')],
         const SizedBox(height: 16),
         TextField(
           controller: _limite,

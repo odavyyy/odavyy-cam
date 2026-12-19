@@ -173,7 +173,7 @@ class _TelaVideosState extends State<TelaVideos> {
     try {
       if (modoDemo) {
         _dias = ['2026-12-13', '2026-12-12'];
-      } else if (_atual ??= ((await _servidor.estado())['versao'] as num? ?? 0) >= 2) {
+      } else if (_atual ??= ((await comServidor(widget.config, (s) => s.estado()))['versao'] as num? ?? 0) >= 2) {
         _dias = [for (final d in await _servidor.dias()) d['dia'] as String];
       } else {
         _antigos = await _servidor.videos();

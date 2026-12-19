@@ -36,7 +36,9 @@ LIGADO = AQUI / "ligado"  # só grava enquanto este arquivo existir
 LOG = AQUI / "gravador.log"
 VERSAO = 2  # o app usa para saber o que este servidor sabe fazer
 NOME_VIDEO = re.compile(r"\d{4}-\d{2}-\d{2}/\d{2}-\d{2}-\d{2}\.mp4")
-gravando = False
+SEM_DADOS_S = 60  # ffmpeg aberto sem o vídeo crescer por este tempo: travou
+ESPERA_REDE_S = 10  # sem Wi-Fi ou câmera desligada: confere de novo neste intervalo
+gravando = False  # só é verdade com o arquivo de vídeo crescendo
 trava_limpeza = threading.Lock()
 
 
@@ -336,6 +338,27 @@ def limpar():
                 arq.parent.rmdir()
 
 
+def camera_responde():
+    """Só abre e fecha a porta da câmera: não faz login, então não conta como tentativa de senha."""
+    try:
+        socket.create_connection((CFG["host"], int(CFG.get("rtsp_port", 554))), timeout=5).close()
+        return True
+    except OSError:
+        return False
+
+
+def tamanho_do_atual():
+    """Nome e tamanho do vídeo mais novo: muda sem parar enquanto a gravação está viva."""
+    for dia in (1, 0, -1):  # a pasta de amanhã já existe; perto da meia-noite o arquivo pode estar em qualquer uma
+        pasta = PASTA / f"{dt.date.today() + dt.timedelta(days=dia):%Y-%m-%d}"
+        try:
+            if videos := sorted(pasta.glob("??-??-??.mp4")):
+                return videos[-1].name, videos[-1].stat().st_size
+        except OSError:
+            pass  # o disco sumiu: conta como parado
+    return None
+
+
 def ler_erros(proc):
     for linha in proc.stderr:
         registrar("ffmpeg: " + linha.strip())
@@ -363,7 +386,8 @@ def principal():
     PARAR.unlink(missing_ok=True)
     servir()
     registrar(f"gravador iniciado; pasta {PASTA}; guarda {dias()} dias; porta {PORTA}")
-    espera, proxima_limpeza, sem_disco = 10, 0, False
+    espera, proxima_limpeza, sem_disco, sem_camera = 10, 0, False, False
+    login_bom = None  # câmera, usuário e senha que já gravaram: com eles dá para insistir sem medo de bloqueio
     while not PARAR.exists():
         if not LIGADO.exists() or not PASTA or not CFG.get("host"):
             time.sleep(2)
@@ -377,14 +401,32 @@ def principal():
             time.sleep(5)
             continue
         sem_disco = False
-        inicio, pasta = time.time(), (PASTA, CFG["host"], CFG["user"], CFG["password"], qualidade())
+        pasta = (PASTA, CFG["host"], CFG["user"], CFG["password"], qualidade())
+        if not camera_responde():
+            if not sem_camera:
+                registrar(f"a câmera não responde (Wi-Fi fora ou câmera desligada); conferindo a cada {ESPERA_REDE_S}s")
+            sem_camera, espera = True, 10
+            fim = time.monotonic() + ESPERA_REDE_S
+            while time.monotonic() < fim and continuar(pasta):
+                time.sleep(1)
+            continue
+        if sem_camera:
+            registrar("a câmera voltou a responder; gravando de novo")
+        sem_camera = False
+        antes = tamanho_do_atual()
         proc = subprocess.Popen(comando(), stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                                 text=True, errors="replace",
                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         threading.Thread(target=ler_erros, args=(proc,), daemon=True).start()
-        gravando = True
+        cresceu, travou = time.monotonic(), False
         while proc.poll() is None and continuar(pasta):
             time.sleep(2)
+            agora = tamanho_do_atual()
+            if agora != antes:
+                antes, cresceu, gravando, login_bom = agora, time.monotonic(), True, pasta[1:4]
+            elif time.monotonic() - cresceu > SEM_DADOS_S:
+                travou = True
+                break
             if time.time() > proxima_limpeza:
                 try:
                     criar_pastas()
@@ -393,14 +435,18 @@ def principal():
                     registrar(f"erro na limpeza: {e}")
                 proxima_limpeza = time.time() + 600
         gravando = False
-        if proc.poll() is None:
+        if travou:
+            proc.kill()  # travado não obedece ao pedido de sair
+            proc.wait()
+        elif proc.poll() is None:
             encerrar(proc)
             continue
-        # caiu: tenta de novo, esperando cada vez mais para não sobrecarregar a câmera
-        espera = 10 if time.time() - inicio > 120 else min(espera * 2, 300)
-        registrar(f"conexão caiu; nova tentativa em {espera}s")
-        fim = time.time() + espera
-        while time.time() < fim and continuar(pasta):
+        # login que já funcionou: volta logo. Ainda não provado (senha errada?): espera cada vez mais,
+        # porque a câmera bloqueia quem insiste
+        espera = 10 if login_bom == pasta[1:4] else min(espera * 2, 300)
+        registrar(f"{'a gravação travou sem receber vídeo' if travou else 'conexão caiu'}; nova tentativa em {espera}s")
+        fim = time.monotonic() + espera
+        while time.monotonic() < fim and continuar(pasta):
             time.sleep(2)
     PARAR.unlink(missing_ok=True)
     registrar("gravador parado")

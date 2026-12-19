@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'config.dart';
 import 'demo.dart';
 import 'dvrip.dart';
+import 'onde_gravar.dart';
 import 'tela_servidor.dart';
 import 'tema.dart';
 
@@ -22,7 +23,6 @@ class _TelaGravacoesState extends State<TelaGravacoes> {
   String? _erroCartao;
   bool _mudandoCartao = false;
 
-  late final _pasta = TextEditingController(text: widget.config.pastaLocal);
   @override
   void initState() {
     super.initState();
@@ -31,12 +31,6 @@ class _TelaGravacoesState extends State<TelaGravacoes> {
       return;
     }
     _lerCartao();
-  }
-
-  @override
-  void dispose() {
-    _pasta.dispose();
-    super.dispose();
   }
 
   String _motivo(Object e) => e is DvripErro ? e.mensagem : '$e'.replaceFirst('Exception: ', '');
@@ -85,22 +79,6 @@ class _TelaGravacoesState extends State<TelaGravacoes> {
       _erroCartao = _motivo(e);
     }
     if (mounted) setState(() => _mudandoCartao = false);
-  }
-
-  Future<void> _salvarPasta() async {
-    final nova = _pasta.text.trim();
-    var aviso = nova.isEmpty ? 'Voltou para Imagens e Vídeos' : 'Fotos e vídeos vão para $nova';
-    try {
-      if (nova.isNotEmpty && !modoDemo) await Directory(nova).create(recursive: true);
-      widget.config.pastaLocal = nova;
-      if (!modoDemo) await widget.config.salvar();
-    } on Object {
-      aviso = 'Não consegui usar essa pasta';
-    }
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(aviso)));
   }
 
   Widget _secao(IconData icone, String titulo, List<Widget> filhos, {bool primeira = false}) => Container(
@@ -152,15 +130,7 @@ class _TelaGravacoesState extends State<TelaGravacoes> {
                     : 'Use o botão Gravar na tela ao vivo.'),
                 if (!Platform.isAndroid) ...[
                   const SizedBox(height: 12),
-                  TextField(
-                    controller: _pasta,
-                    decoration: InputDecoration(
-                      labelText: 'Pasta para fotos e vídeos',
-                      hintText: 'Vazio: Imagens e Vídeos',
-                      suffixIcon: IconButton(tooltip: 'Salvar pasta', icon: const Icon(Icons.check), onPressed: _salvarPasta),
-                    ),
-                    onSubmitted: (_) => _salvarPasta(),
-                  ),
+                  PastaLocal(config: widget.config),
                 ],
               ], primeira: true),
               _secao(Icons.sd_card_outlined, 'No cartão da câmera', [
