@@ -10,7 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'tema.dart';
 
 /// Tem de ser igual à versão do pubspec.yaml.
-const versaoApp = '1.1.0';
+const versaoApp = '1.2.0';
 
 const _lancamento = String.fromEnvironment('ATUALIZAR_URL',
     defaultValue: 'https://api.github.com/repos/odavyyy/odavyy-cam/releases/latest');

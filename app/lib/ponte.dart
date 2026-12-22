@@ -4,10 +4,21 @@ import 'dart:typed_data';
 
 import 'config.dart';
 import 'dvrip.dart';
+import 'mkv.dart';
+import 'mp4.dart';
 
 /// Separa o vídeo dos cabeçalhos da XiongMai (00 00 01 FC/FD/FA/F9), mesmo com quadros partidos.
 class ExtratorVideo {
   var _resto = Uint8List(0);
+
+  /// Descoberto no primeiro quadro completo. O player precisa saber, porque o vídeo vai "cru".
+  Codec? codec;
+
+  /// Já chegou algum quadro, mesmo que ainda não dê para mostrar.
+  bool chegou = false;
+
+  /// Transforma cada quadro antes de ele seguir para o player.
+  Uint8List Function(Uint8List quadro)? embalar;
 
   /// Chamado com cada quadro inteiro (usado pela gravação).
   void Function(Uint8List quadro)? aoQuadro;
@@ -50,7 +61,9 @@ class ExtratorVideo {
       if (i + cab + tam > buf.length) break;
       if (video) {
         final quadro = Uint8List.sublistView(buf, i + cab, i + cab + tam);
-        saida.add(quadro);
+        chegou = true;
+        codec ??= codecDe(quadro);
+        saida.add(embalar == null ? quadro : embalar!(quadro));
         aoQuadro?.call(quadro);
       }
       i += cab + tam;
@@ -60,7 +73,7 @@ class ExtratorVideo {
   }
 }
 
-/// Uma transmissão DVRIP aberta. Falha com [TimeoutException] se o canal não mandar vídeo.
+/// Uma transmissão DVRIP aberta. Falha com [DvripErro] se o canal não mandar vídeo.
 class MonitorDvrip {
   MonitorDvrip._(this._camera);
 
@@ -88,7 +101,12 @@ class MonitorDvrip {
         aoVideo(video);
       }, onDone: aoCair);
       camera.pedirSemResposta(Msg.monitorStart, 'OPMonitor', {...parametros, 'Action': 'Start'});
-      await primeiro.future.timeout(const Duration(seconds: 6));
+      Never semVideo() => throw DvripErro('A câmera não mandou vídeo.');
+      await primeiro.future.timeout(const Duration(seconds: 6), onTimeout: () {
+        if (!extrator.chegou) semVideo();
+        // entrou no meio de um grupo de quadros: falta só o próximo quadro completo
+        return primeiro.future.timeout(const Duration(seconds: 14), onTimeout: semVideo);
+      });
       return monitor;
     } on Object {
       monitor.fechar();
@@ -116,7 +134,12 @@ class PonteDvrip {
 
   static Future<PonteDvrip> abrir(Config cfg, int canal, {required bool hd}) async {
     final ponte = PonteDvrip._(await HttpServer.bind(InternetAddress.loopbackIPv4, 0));
-    final espera = BytesBuilder();
+    final espera = BytesBuilder(), mkv = EmbalagemMkv(), extrator = ponte.extrator;
+    extrator.embalar = (quadro) => switch (extrator.codec) {
+          Codec.h264 => mkv.adicionar(quadro),
+          null => Uint8List(0), // antes do primeiro quadro completo não dá para saber o formato, nem mostrar nada
+          _ => quadro,
+        };
     ponte._servidor.listen((pedido) {
       final saida = pedido.response
         ..bufferOutput = false

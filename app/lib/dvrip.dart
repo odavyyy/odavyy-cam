@@ -138,7 +138,10 @@ class Dvrip {
 
   /// A resposta de um pedido tem o id do pedido + 1.
   Future<Map<String, dynamic>> _pedir(int msg, Map<String, dynamic> dados) async {
-    final resposta = pacotes.firstWhere((p) => p.msg == msg + 1).timeout(const Duration(seconds: 6));
+    if (fechada) throw DvripErro('A câmera fechou a conexão.');
+    final resposta = pacotes
+        .firstWhere((p) => p.msg == msg + 1, orElse: () => throw DvripErro('A câmera fechou a conexão.'))
+        .timeout(const Duration(seconds: 6), onTimeout: () => throw DvripErro('A câmera demorou para responder.'));
     enviar(msg, dados);
     final j = (await resposta).json;
     if (j == null) throw DvripErro('Resposta inválida da câmera.');

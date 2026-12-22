@@ -37,6 +37,9 @@ class Camera extends ChangeNotifier {
   /// Preenchido quando a câmera recusa o login: aí não há nova tentativa automática.
   String? erroLogin;
 
+  /// Recados que não vêm de um toque, como a gravação que parou porque o sinal caiu.
+  void Function(String texto)? aoAvisar;
+
   Config? _cfg;
   bool _hd = true;
   PonteDvrip? _ponte;
@@ -68,8 +71,6 @@ class Camera extends ChangeNotifier {
       await p.setProperty('aid', comSom ? 'auto' : 'no');
       await p.setProperty('rtsp-transport', 'tcp');
       await p.setProperty('network-timeout', '10');
-      // o vídeo DVRIP chega "cru", sem contêiner
-      if (!_rtsp) await p.setProperty('demuxer-lavf-format', 'hevc');
     }
     await player.setVolume(0);
     _ouvintes.add(player.stream.position.listen((pos) {
@@ -104,7 +105,9 @@ class Camera extends ChangeNotifier {
     if (cfg == null || _descartada) return;
     final minha = ++_geracao;
     _retorno?.cancel();
-    await pararGravacao();
+    await _interromperGravacao('a imagem foi reaberta');
+    // outro pedido passou na frente enquanto o vídeo era salvo
+    if (minha != _geracao || _descartada) return;
     _ponte?.fechar();
     _ponte = null;
     _posicao = Duration.zero;
@@ -120,6 +123,11 @@ class Camera extends ChangeNotifier {
         if (minha != _geracao || _descartada) return ponte.fechar();
         _ponte = ponte;
         url = ponte.url;
+        // o H.265 vai "cru" e o player precisa saber; o H.264 vai embalado, e ele descobre sozinho
+        final p = player.platform;
+        final formato = ponte.extrator.codec == Codec.h264 ? '' : 'hevc';
+        if (p is NativePlayer) await p.setProperty('demuxer-lavf-format', formato);
+        if (minha != _geracao || _descartada) return;
       }
       await player.open(Media(url));
     } on DvripErro catch (e) {
@@ -137,7 +145,7 @@ class Camera extends ChangeNotifier {
   void _cair() {
     if (_descartada || estado == Estado.semSinal) return;
     _geracao++;
-    pararGravacao();
+    unawaited(_interromperGravacao('o sinal da câmera caiu'));
     _ponte?.fechar();
     _ponte = null;
     player.stop();
@@ -152,11 +160,7 @@ class Camera extends ChangeNotifier {
   Future<void> desligar() async {
     _geracao++;
     _retorno?.cancel();
-    try {
-      await pararGravacao();
-    } on Object {
-      // o importante é soltar a câmera
-    }
+    await _interromperGravacao('a câmera foi solta');
     _ponte?.fechar();
     _ponte = null;
     if (_preparada) await player.stop();
@@ -206,13 +210,25 @@ class Camera extends ChangeNotifier {
 
   GravadorMp4? _gravador;
   MonitorDvrip? _fonte;
+  bool _abrindoGravacao = false;
 
   /// Grava o vídeo (sem som) direto do que a câmera manda, sem recodificar.
   Future<void> gravar() async {
     final cfg = _cfg;
-    if (cfg == null || estado != Estado.aoVivo || gravandoEm != null) return;
+    if (cfg == null || estado != Estado.aoVivo || gravandoEm != null || _abrindoGravacao) return;
+    _abrindoGravacao = true;
+    try {
+      await _comecarGravacao(cfg);
+    } finally {
+      _abrindoGravacao = false;
+    }
+  }
+
+  Future<void> _comecarGravacao(Config cfg) async {
+    final minha = _geracao;
     final caminho = await _destino('Videos', 'mp4');
     final gravador = GravadorMp4(caminho);
+    MonitorDvrip? fonte;
     try {
       final ponte = _ponte;
       if (ponte != null) {
@@ -220,12 +236,19 @@ class Camera extends ChangeNotifier {
         ponte.extrator.aoQuadro = gravador.adicionar;
       } else {
         final extrator = ExtratorVideo()..aoQuadro = gravador.adicionar;
-        _fonte = await MonitorDvrip.abrir(cfg, canal, hd: _hd, extrator: extrator, aoVideo: (_) {});
+        fonte = await MonitorDvrip.abrir(cfg, canal, hd: _hd, extrator: extrator, aoVideo: (_) {}, aoCair: () {
+          // a imagem vem por outra conexão e pode continuar: sem isto a gravação pararia calada
+          if (identical(_gravador, gravador)) _interromperGravacao('a câmera fechou a conexão');
+        });
       }
+      // a imagem caiu ou foi reaberta enquanto a câmera respondia
+      if (minha != _geracao || _descartada) throw DvripErro('o sinal da câmera caiu');
     } on Object {
+      fonte?.fechar();
       gravador.fechar();
       rethrow;
     }
+    _fonte = fonte;
     _gravador = gravador;
     gravandoEm = caminho;
     gravandoDesde = DateTime.now();
@@ -249,6 +272,17 @@ class Camera extends ChangeNotifier {
     await Gal.putVideo(caminho, album: 'Camera');
     await File(caminho).delete();
     return 'Galeria, álbum Camera';
+  }
+
+  /// Fecha uma gravação que a pessoa não mandou parar, salva o que houver e conta o motivo.
+  Future<void> _interromperGravacao(String motivo) async {
+    if (gravandoEm == null) return;
+    try {
+      final onde = await pararGravacao();
+      if (onde != null) aoAvisar?.call('A gravação parou: $motivo. Vídeo salvo em $onde');
+    } on Object {
+      aoAvisar?.call('A gravação parou: $motivo. Não consegui salvar o vídeo');
+    }
   }
 
   void _mudar(Estado novo) {

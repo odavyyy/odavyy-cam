@@ -25,19 +25,22 @@ class Rotina {
   static Rotina de(Object? json) {
     final r = Rotina();
     if (json is! Map) return r;
+    // número fora do esperado (arquivo mexido à mão) fica no padrão
+    int n(String nome, int padrao, int min, int max) =>
+        switch (json[nome]) { final int v when v >= min && v <= max => v, _ => padrao };
     r
       ..voltar = json['voltar'] == true
       ..visitar = json['visitar'] == true
       ..ronda = json['ronda'] == true
-      ..casa = json['casa'] ?? r.casa
-      ..fundos = json['fundos'] ?? r.fundos
-      ..espera = json['espera'] ?? r.espera
-      ..cada = json['cada'] ?? r.cada
-      ..fica = json['fica'] ?? r.fica
-      ..pontos = [...?(json['pontos'] as List?)?.cast<int>()]
-      ..das = json['das'] ?? r.das
-      ..ate = json['ate'] ?? r.ate
-      ..parada = json['parada'] ?? r.parada;
+      ..casa = n('casa', r.casa, 1, 255)
+      ..fundos = n('fundos', r.fundos, 1, 255)
+      ..espera = n('espera', r.espera, 1, 1440)
+      ..cada = n('cada', r.cada, 1, 1440)
+      ..fica = n('fica', r.fica, 1, 1440)
+      ..pontos = [if (json['pontos'] case final List<Object?> p) ...p.whereType<int>()]
+      ..das = n('das', r.das, 0, 23)
+      ..ate = n('ate', r.ate, 0, 23)
+      ..parada = n('parada', r.parada, 5, 3600);
     return r;
   }
 }

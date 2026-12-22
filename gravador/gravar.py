@@ -4,11 +4,13 @@ Grava a câmera em MP4 de 5 minutos. Tudo é configurado pelo app: os dados da c
 salvar, por quanto tempo, o limite em GB e o liga/desliga. A gravação começa desligada.
 
 Só usa a biblioteca padrão do Python e o ffmpeg (Windows, Linux ou Termux no Android).
+Cada trecho pronto é olhado uma vez, aqui mesmo: ganha índice, miniatura e a lista de movimentos.
 Qualidade: "hd" (fluxo principal) ou "eco" (secundário, gasta bem menos).
 "python gravar.py --mostrar" diz o endereço e o código para digitar no app.
 Para encerrar: criar o arquivo "parar" nesta pasta (o parar_gravacao.bat faz isso).
 """
 import datetime as dt
+import functools
 import hmac
 import json
 import os
@@ -18,6 +20,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -26,7 +29,23 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 AQUI = Path(__file__).parent
 ARQ_CFG = AQUI.parent / "config.local.json"
-CFG = json.loads(ARQ_CFG.read_text(encoding="utf-8-sig")) if ARQ_CFG.exists() else {}
+
+
+def ler_config():
+    """Arquivo estragado não impede o gravador de abrir: fica guardado de lado e a configuração recomeça."""
+    if not ARQ_CFG.exists():
+        return {}
+    try:
+        cfg = json.loads(ARQ_CFG.read_text(encoding="utf-8-sig"))
+        if isinstance(cfg, dict):
+            return cfg
+    except ValueError:
+        pass
+    shutil.copyfile(ARQ_CFG, ARQ_CFG.with_name(ARQ_CFG.name + ".ruim"))
+    return {}
+
+
+CFG = ler_config()
 # None enquanto o usuário não escolher onde gravar
 PASTA = Path(CFG["gravacao_pasta"]) / "movel" if CFG.get("gravacao_pasta") else None
 MINIMO_LIVRE_GB = float(CFG.get("gravacao_minimo_livre_gb", 5))
@@ -34,12 +53,27 @@ PORTA = int(CFG.get("servidor_porta", 8780))
 PARAR = AQUI / "parar"
 LIGADO = AQUI / "ligado"  # só grava enquanto este arquivo existir
 LOG = AQUI / "gravador.log"
-VERSAO = 2  # o app usa para saber o que este servidor sabe fazer
+VERSAO = 3  # o app usa para saber o que este servidor sabe fazer
 NOME_VIDEO = re.compile(r"\d{4}-\d{2}-\d{2}/\d{2}-\d{2}-\d{2}\.mp4")
 SEM_DADOS_S = 60  # ffmpeg aberto sem o vídeo crescer por este tempo: travou
 ESPERA_REDE_S = 10  # sem Wi-Fi ou câmera desligada: confere de novo neste intervalo
 gravando = False  # só é verdade com o arquivo de vídeo crescendo
 trava_limpeza = threading.Lock()
+trava_config = threading.Lock()
+trava_clipe = threading.Lock()
+clipes_abertos = set()  # pastas temporárias dos clipes que estão sendo feitos ou enviados
+falhou = set()  # vídeos em que a análise deu erro: só tenta de novo ao reabrir
+
+# movimento: um quadro por segundo, pequeno e em cinza, comparado com o anterior
+LARGURA, ALTURA = 96, 54
+DIFERENCA = 16  # quanto um ponto precisa clarear ou escurecer para contar (0 a 255)
+CENA_INTEIRA = 500  # por mil: a câmera girou ou a luz mudou, não é alguém passando
+DE_PONTA_A_PONTA = 120  # a partir daqui (por mil), mudar em toda a largura também quer dizer que ela girou
+SENSIBILIDADES = {"baixa": 25, "media": 8, "alta": 3}  # por mil da imagem que precisa mudar
+JUNTAR_S = 10  # movimentos separados por menos que isto são o mesmo
+JUNTO_DO_GIRO_S = 2
+CLIPE_MAXIMO_S = 3600
+LIMITE_ANALISE_S = 300
 
 
 def dias():
@@ -55,7 +89,23 @@ def qualidade():
 
 
 def salvar_config():
-    ARQ_CFG.write_text(json.dumps(CFG, indent=2, ensure_ascii=False), encoding="utf-8")
+    """Troca o arquivo de uma vez: faltar energia no meio deixa o antigo inteiro."""
+    with trava_config:
+        novo = ARQ_CFG.with_name(ARQ_CFG.name + ".novo")
+        with novo.open("w", encoding="utf-8") as f:
+            f.write(json.dumps(CFG, indent=2, ensure_ascii=False))
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(novo, ARQ_CFG)
+
+
+def movimento_ligado():
+    return CFG.get("movimento", True) is not False
+
+
+def sensibilidade():
+    s = CFG.get("movimento_sensibilidade")
+    return s if s in SENSIBILIDADES else "media"
 
 
 def arquivos_de_video():
@@ -109,6 +159,281 @@ def gb_por_dia(videos):
     medido = round(sum(tamanhos) / len(tamanhos) * 288 / 1e9, 2)
     CFG.setdefault("gb_dia", {})[qualidade()] = medido  # lembrado para comparar as duas
     return medido
+
+
+def sem_janela(leve=False):
+    """Opções para abrir o ffmpeg: sem janela no Windows e, se for leve, cedendo a vez à gravação."""
+    opcoes = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    if leve:
+        opcoes |= getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
+    return {"creationflags": opcoes, "stdin": subprocess.DEVNULL}
+
+
+def ffmpeg(*argumentos):
+    leve = ["nice", "-n", "10"] if os.name != "nt" and shutil.which("nice") else []
+    return [*leve, "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", *argumentos]
+
+
+def mudou(antes, agora):
+    """Quanto da imagem mudou, de 0 a 1000. A cena inteira mudando vale -1: girou ou acendeu a luz."""
+    if antes == agora:
+        return 0
+    diferencas = [b - a for a, b in zip(antes, agora)]
+    # a exposição automática clareia tudo por igual: isso não é movimento
+    geral = sorted(diferencas)[len(diferencas) // 2]
+    marcas = [abs(d - geral) > DIFERENCA for d in diferencas]
+    pontos = sum(marcas) * 1000 // len(marcas)
+    return -1 if pontos > CENA_INTEIRA or (pontos > DE_PONTA_A_PONTA and girou(marcas)) else pontos
+
+
+def girou(marcas):
+    """Alguém passando mexe num pedaço da imagem; a câmera girando mexe de um lado ao outro."""
+    faixa = LARGURA // 8
+    faixas = [sum(sum(marcas[c::LARGURA]) for c in range(f * faixa, (f + 1) * faixa)) for f in range(8)]
+    mexidas = [i for i, f in enumerate(faixas) if f * 20 > faixa * ALTURA]
+    # parede e céu lisos não acusam nada: bastam 5 das 8 faixas, se forem de uma ponta à outra
+    return len(mexidas) >= 5 and mexidas[0] <= 1 and mexidas[-1] >= 6
+
+
+def sem_giros(pontos):
+    """O começo e o fim de um giro mudam menos a imagem: o que está colado nele também não conta."""
+    giros = [i for i, p in enumerate(pontos) if p < 0]
+    colados = {i + d for i in giros for d in range(-JUNTO_DO_GIRO_S, JUNTO_DO_GIRO_S + 1)}
+    return [0 if i in colados else p for i, p in enumerate(pontos)]
+
+
+def medir_movimento(video):
+    """Um número por segundo do vídeo, e se ele foi olhado até o fim.
+    Só abre os quadros completos: gasta bem menos que tocar o vídeo."""
+    proc = subprocess.Popen(
+        ffmpeg("-threads", "2", "-skip_frame", "nokey", "-i", str(video), "-map", "0:v:0", "-an",
+               "-vf", f"fps=1,scale={LARGURA}:{ALTURA}:flags=area,format=gray", "-f", "rawvideo", "-"),
+        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, **sem_janela(leve=True))
+    comeco = time.monotonic()
+    vigia = threading.Timer(LIMITE_ANALISE_S, proc.kill)  # arquivo estragado não pode prender a fila
+    vigia.start()
+    pontos, antes = [], None
+    try:
+        while len(quadro := proc.stdout.read(LARGURA * ALTURA)) == LARGURA * ALTURA:
+            pontos.append(mudou(antes, quadro) if antes else 0)
+            antes = quadro
+    finally:
+        vigia.cancel()
+        proc.stdout.close()
+        proc.wait()
+    return sem_giros(pontos), proc.returncode == 0, time.monotonic() - comeco >= LIMITE_ANALISE_S
+
+
+def fazer_miniatura(video, segundo):
+    destino, novo = video.with_suffix(".jpg"), video.with_suffix(".jpg.novo")
+    for posicao in dict.fromkeys((segundo, 0)):  # se o ponto escolhido falhar, serve o começo
+        subprocess.run(
+            ffmpeg("-threads", "2", "-skip_frame", "nokey", "-ss", str(posicao), "-i", str(video), "-frames:v", "1",
+                   "-vf", "scale=320:-2", "-q:v", "6", "-f", "mjpeg", "-y", str(novo)),
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120, **sem_janela(leve=True))
+        if novo.exists() and novo.stat().st_size:
+            return os.replace(novo, destino)
+    novo.unlink(missing_ok=True)
+
+
+def conteudo(video):
+    """Um resumo de cada faixa (imagem e som), sem decodificar. Vazio se o arquivo tem algum problema."""
+    r = subprocess.run(ffmpeg("-i", str(video), "-map", "0", "-c", "copy", "-f", "streamhash", "-hash", "md5", "-"),
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300, **sem_janela(leve=True))
+    return b"" if r.returncode or r.stderr.strip() else r.stdout
+
+
+def por_indice(video):
+    """Põe o índice no começo do arquivo, sem recodificar: o player pula para qualquer minuto na hora.
+    Enquanto grava não dá, porque o índice só existe no fim. O original só sai depois de a cópia conferir."""
+    with video.open("rb") as f:
+        if b"moof" not in f.read(1 << 16):
+            return  # já tem índice
+    antes, novo = video.stat(), video.with_suffix(".mp4.novo")
+    try:
+        if shutil.disk_usage(video.parent).free < antes.st_size * 2:
+            return
+        r = subprocess.run(
+            ffmpeg("-i", str(video), "-map", "0", "-c", "copy", "-movflags", "+faststart", "-f", "mp4", "-y", str(novo)),
+            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=300, **sem_janela(leve=True))
+        # qualquer reclamação, ou imagem e som que não batem: fica o original
+        if r.returncode or r.stderr.strip() or not (resumo := conteudo(video)) or conteudo(novo) != resumo:
+            return
+        with novo.open("r+b") as f:
+            os.fsync(f.fileno())  # faltar energia logo depois da troca não pode deixar um arquivo vazio
+        os.utime(novo, ns=(antes.st_atime_ns, antes.st_mtime_ns))
+        agora = video.stat()
+        if (agora.st_size, agora.st_mtime_ns) == (antes.st_size, antes.st_mtime_ns):  # ninguém escreveu nele
+            os.replace(novo, video)
+    except (OSError, subprocess.TimeoutExpired):
+        pass  # no Windows, alguém assistindo impede a troca: o vídeo continua abrindo como antes
+    finally:
+        novo.unlink(missing_ok=True)
+
+
+def analisar(video):
+    """Deixa o vídeo com índice e, ao lado dele, o movimento (.json) e a miniatura (.jpg)."""
+    por_indice(video)
+    pontos, inteiro, estourou = medir_movimento(video)
+    if not inteiro and not estourou:  # pode ter sido um tropeço; aparelho lento demais não melhora repetindo
+        pontos, inteiro, _ = medir_movimento(video)
+    pico = max(range(len(pontos)), key=pontos.__getitem__) if pontos else 0
+    try:
+        fazer_miniatura(video, pico)
+    except subprocess.TimeoutExpired:
+        pass
+    # o .json por último: ele marca que o trecho está pronto (mesmo vazio, para não tentar para sempre)
+    dados, novo = video.with_suffix(".json"), video.with_suffix(".json.novo")
+    novo.write_text(json.dumps({"movimento": pontos, "inteiro": inteiro}, separators=(",", ":")), encoding="utf-8")
+    os.replace(novo, dados)
+    if not video.exists():  # a limpeza apagou o vídeo enquanto isso
+        apagar_extras(video)
+
+
+def apagar_extras(video):
+    for final in (".json", ".jpg", ".json.novo", ".jpg.novo", ".mp4.novo"):
+        video.with_suffix(final).unlink(missing_ok=True)
+
+
+def por_analisar():
+    """Os trechos fechados que ainda não foram olhados, do mais novo para o mais antigo."""
+    return [v for v in reversed(arquivos_de_video())
+            if v not in falhou and not v.with_suffix(".json").exists() and not mexido_agora(v)]
+
+
+def mexido_agora(video):
+    """Pode estar sendo gravado. Não basta ser o último da lista: o relógio do aparelho pode ter voltado."""
+    try:
+        return abs(time.time() - video.stat().st_mtime) < SEM_DADOS_S + 30
+    except OSError:
+        return True  # a limpeza acabou de apagar
+
+
+def ficar_analisando():
+    while not PARAR.exists():
+        fez, video = False, None
+        if movimento_ligado() and PASTA:
+            try:
+                video = next(iter(por_analisar()), None)
+                if video:
+                    fez = True
+                    analisar(video)
+            except Exception as e:  # nada aqui pode derrubar a gravação
+                if video:
+                    falhou.add(video)
+                registrar(f"erro ao procurar movimento: {e}")
+        time.sleep(0.2 if fez else 5)
+
+
+@functools.lru_cache(maxsize=4096)
+def _pontos(caminho, _mtime):
+    try:
+        dados = json.loads(Path(caminho).read_text(encoding="utf-8"))
+        return tuple(int(p) for p in dados["movimento"]), dados.get("inteiro", True)
+    except (OSError, ValueError, KeyError, TypeError):
+        return (), False
+
+
+def pontos_de(video):
+    """O movimento de cada segundo do trecho, ou None se ele ainda não foi olhado."""
+    dados = video.with_suffix(".json")
+    try:
+        return _pontos(str(dados), dados.stat().st_mtime)[0]
+    except OSError:
+        return None
+
+
+def segundos_de(video):
+    """A duração do trecho, ou 0 se ele não foi olhado até o fim."""
+    dados = video.with_suffix(".json")
+    try:
+        pontos, inteiro = _pontos(str(dados), dados.stat().st_mtime)
+        return len(pontos) if inteiro else 0
+    except OSError:
+        return 0
+
+
+def segundo_do_dia(video):
+    h, m, s = map(int, video.stem.split("-"))
+    return h * 3600 + m * 60 + s
+
+
+def eventos(videos):
+    """Junta os segundos com movimento de um dia. Mudar a sensibilidade vale também para o que já passou."""
+    minimo, lista = SENSIBILIDADES[sensibilidade()], []
+    for video in videos:
+        inicio = segundo_do_dia(video)
+        for i, forca in enumerate(pontos_de(video) or ()):
+            if forca < minimo:
+                continue
+            s = inicio + i
+            if lista and s - lista[-1]["fim"] <= JUNTAR_S:
+                lista[-1]["fim"] = max(s, lista[-1]["fim"])
+                lista[-1]["forca"] = max(forca, lista[-1]["forca"])
+            else:
+                lista.append({"inicio": s, "fim": s, "forca": forca, "video": f"{video.parent.name}/{video.name}"})
+    return lista
+
+
+def descrever(video):
+    item = {"nome": f"{video.parent.name}/{video.name}", "bytes": video.stat().st_size}
+    pontos = pontos_de(video)
+    if pontos is not None:
+        item["movimento"] = max(pontos, default=0) >= SENSIBILIDADES[sensibilidade()]
+        item["miniatura"] = video.with_suffix(".jpg").exists()
+        if segundos := segundos_de(video):
+            item["segundos"] = segundos
+    return item
+
+
+def formato_de(video):
+    """Codec e tamanho da imagem. Vazio se não deu para saber."""
+    try:
+        return subprocess.run(
+            ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name,width,height",
+             "-of", "csv=p=0", str(video)],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=20, **sem_janela()).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def emprestado():
+    """Bytes que os clipes ocupam agora no disco das gravações. Somem sozinhos: não justificam apagar vídeo."""
+    total = 0
+    for pasta in list(clipes_abertos):
+        try:
+            if os.stat(pasta).st_dev == os.stat(PASTA).st_dev:
+                total += sum(a.stat().st_size for a in Path(pasta).iterdir())
+        except OSError:
+            pass  # o clipe terminou agora
+    return total
+
+
+def montar_clipe(videos, de, ate, destino):
+    """Recorta sem recodificar, então o corte cai no quadro completo mais perto (até uns segundos antes)."""
+    lista = destino.with_suffix(".txt")
+    linhas = ["ffconcat version 1.0"]
+    for i, video in enumerate(videos):
+        inicio = segundo_do_dia(video)
+        linhas.append("file '" + video.resolve().as_posix().replace("'", "'\\''") + "'")
+        if de > inicio:
+            linhas.append(f"inpoint {de - inicio}")
+        if ate < (segundo_do_dia(videos[i + 1]) if i + 1 < len(videos) else 1e9):
+            linhas.append(f"outpoint {max(ate - inicio, 1)}")
+    lista.write_text("\n".join(linhas) + "\n", encoding="utf-8")
+    try:
+        r = subprocess.run(
+            ffmpeg("-f", "concat", "-safe", "0", "-i", str(lista), "-map", "0:v:0", "-map", "0:a:0?", "-c", "copy",
+                   "-movflags", "+faststart", "-f", "mp4", "-y", str(destino)),
+            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors="replace", timeout=170, **sem_janela())
+    except subprocess.TimeoutExpired:
+        return False
+    finally:
+        lista.unlink(missing_ok=True)
+    if r.returncode or not destino.exists() or destino.stat().st_size < 1000:
+        registrar(f"não consegui montar o clipe: {r.stderr.strip()[-300:]}")
+        return False
+    return True
 
 
 def registrar(texto):
@@ -167,7 +492,8 @@ class Pedidos(BaseHTTPRequestHandler):
     def estado(self):
         dados = {"versao": VERSAO, "qualidade": qualidade(), "gb_dia": CFG.get("gb_dia", {}),
                  "minimo_livre_gb": MINIMO_LIVRE_GB, "camera": CFG.get("host", ""), "ativo": LIGADO.exists(), "gravando": gravando, "dias": dias(), "limite_gb": limite_gb(),
-                 "pasta": str(PASTA.parent) if PASTA else "", "livre_gb": 0, "usado_gb": 0, "videos": 0,
+                 "pasta": str(PASTA.parent) if PASTA else "",
+                 "movimento": {"ligado": movimento_ligado(), "sensibilidade": sensibilidade(), "faltam": 0}, "livre_gb": 0, "usado_gb": 0, "videos": 0,
                  "gb_por_dia": 0}
         if not PASTA:
             return dados
@@ -176,9 +502,58 @@ class Pedidos(BaseHTTPRequestHandler):
         except OSError:
             return {**dados, "gravando": False, "erro": f"O disco de gravação sumiu ({PASTA.parent})"}
         videos = arquivos_de_video()
+        if movimento_ligado():
+            dados["movimento"]["faltam"] = len(por_analisar())
         return {**dados, "gb_por_dia": gb_por_dia(videos), "videos": len(videos),
                 "livre_gb": round(shutil.disk_usage(PASTA).free / 1e9, 1),
                 "usado_gb": round(sum(v.stat().st_size for v in videos) / 1e9, 2)}
+
+    def mandar_clipe(self, dia, de, ate):
+        if not 0 <= de < ate <= 86400 or ate - de > CLIPE_MAXIMO_S:
+            return self.send_error(400)
+        videos = [v for v in arquivos_de_video() if v.parent.name == dia]
+        fins = [segundo_do_dia(v) for v in videos[1:]] + [86400]
+        videos = [v for v, fim in zip(videos, fins)
+                  if segundo_do_dia(v) < ate and min(fim, segundo_do_dia(v) + (segundos_de(v) or 300)) > de]
+        if not videos:
+            return self.send_error(404)
+        # trechos de qualidades diferentes não se emendam sem recodificar
+        if len(videos) > 1 and len({f for v in videos if (f := formato_de(v))}) > 1:
+            return self.send_error(409)
+        if not trava_clipe.acquire(blocking=False):
+            return self.send_error(503)
+        montando = True
+        try:
+            with tempfile.TemporaryDirectory(prefix="odavyy-clipe-") as pasta:
+                clipes_abertos.add(pasta)
+                try:
+                    destino = Path(pasta) / "clipe.mp4"
+                    livre = shutil.disk_usage(pasta).free
+                    if sum(v.stat().st_size for v in videos) * 2 > livre:
+                        return self.send_error(507)
+                    if not montar_clipe(videos, de, ate, destino):
+                        return self.send_error(500)
+                    trava_clipe.release()  # um celular lento baixando não impede o próximo clipe
+                    montando = False
+                    self.connection.settimeout(60)  # sumiu da rede: desiste e apaga o temporário
+                    self.mandar_video(destino)
+                finally:
+                    clipes_abertos.discard(pasta)
+        finally:
+            if montando:
+                trava_clipe.release()
+
+    def mandar_miniatura(self, nome):
+        arquivo = PASTA / nome
+        try:
+            corpo = arquivo.read_bytes()
+        except OSError:
+            return self.send_error(404)
+        self.send_response(200)
+        self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Content-Length", str(len(corpo)))
+        self.end_headers()
+        self.wfile.write(corpo)
 
     def mandar_video(self, arquivo):
         """Manda o arquivo (ou o pedaço pedido em Range) aos poucos, sem carregar na memória."""
@@ -211,8 +586,8 @@ class Pedidos(BaseHTTPRequestHandler):
                 while restante > 0 and (parte := f.read(min(restante, 1 << 16))):
                     self.wfile.write(parte)
                     restante -= len(parte)
-        except ConnectionError:
-            pass  # o player fecha a conexão a cada vez que avança o vídeo
+        except (ConnectionError, TimeoutError):
+            self.close_connection = True  # o player fecha a conexão a cada vez que avança o vídeo
 
     def do_GET(self):
         # sem código: só serve para o app achar o servidor na rede
@@ -236,8 +611,17 @@ class Pedidos(BaseHTTPRequestHandler):
             dia = parse_qs(url.query).get("dia", [""])[0]
             arquivos = arquivos_de_video()[::-1]
             arquivos = [a for a in arquivos if a.parent.name == dia] if dia else arquivos[:200]
-            return self.responder([{"nome": f"{a.parent.name}/{a.name}", "bytes": a.stat().st_size}
-                                   for a in arquivos])
+            return self.responder([descrever(a) for a in arquivos])
+        if url.path == "/eventos":
+            dia = parse_qs(url.query).get("dia", [""])[0]
+            videos = [a for a in arquivos_de_video() if a.parent.name == dia]
+            fila = set(por_analisar()) if movimento_ligado() else ()
+            faltam = sum(1 for v in videos if v in fila)
+            return self.responder({"eventos": eventos(videos), "faltam": faltam})
+        if pedido := re.fullmatch(r"/clipe\?dia=(\d{4}-\d{2}-\d{2})&de=(\d{1,5})&ate=(\d{1,5})", self.path):
+            return self.mandar_clipe(pedido[1], int(pedido[2]), int(pedido[3]))
+        if PASTA and (pedido := re.fullmatch(r"/miniatura/(\d{4}-\d{2}-\d{2}/\d{2}-\d{2}-\d{2})\.jpg", self.path)):
+            return self.mandar_miniatura(pedido[1] + ".jpg")
         nome = self.path.removeprefix("/video/")
         if not PASTA or not NOME_VIDEO.fullmatch(nome) or not (PASTA / nome).is_file():
             return self.send_error(404)
@@ -265,6 +649,10 @@ class Pedidos(BaseHTTPRequestHandler):
                 CFG["gravacao_qualidade"], CFG["qualidade_desde"] = nova, time.time()
                 salvar_config()
                 registrar(f"qualidade escolhida no app: {nova}")
+            return self.responder(self.estado())
+        elif pedido := re.fullmatch(r"/movimento\?ligado=([01])&sensibilidade=(baixa|media|alta)", self.path):
+            CFG["movimento"], CFG["movimento_sensibilidade"] = pedido[1] == "1", pedido[2]
+            salvar_config()
             return self.responder(self.estado())
         elif not (pedido := re.fullmatch(r"/ajustes\?dias=(\d{1,4})&limite_gb=(\d{1,5})", self.path)):
             return self.send_error(404)
@@ -328,12 +716,20 @@ def limpar():
         usado = sum(a.stat().st_size for a in arquivos)
         limite = f"{dt.date.today() - dt.timedelta(days=dias()):%Y-%m-%d}"
         for arq in arquivos[:-1]:  # o último está sendo gravado
-            cheio = shutil.disk_usage(PASTA).free < MINIMO_LIVRE_GB * 1e9
+            cheio = shutil.disk_usage(PASTA).free + emprestado() < MINIMO_LIVRE_GB * 1e9
             estourou = limite_gb() > 0 and usado > limite_gb() * 1e9
             if arq.parent.name >= limite and not cheio and not estourou:
                 break
-            usado -= arq.stat().st_size
-            arq.unlink(missing_ok=True)
+            try:
+                tamanho = arq.stat().st_size
+                arq.unlink(missing_ok=True)
+            except OSError:
+                continue  # no Windows, vídeo aberto não apaga: fica para a próxima limpeza
+            usado -= tamanho
+            try:
+                apagar_extras(arq)
+            except OSError:
+                continue  # miniatura aberta agora: não vale apagar outro vídeo por causa dela
             if not any(arq.parent.iterdir()) and arq.parent.name < f"{dt.date.today():%Y-%m-%d}":
                 arq.parent.rmdir()
 
@@ -385,6 +781,7 @@ def principal():
         return
     PARAR.unlink(missing_ok=True)
     servir()
+    threading.Thread(target=ficar_analisando, daemon=True).start()
     registrar(f"gravador iniciado; pasta {PASTA}; guarda {dias()} dias; porta {PORTA}")
     espera, proxima_limpeza, sem_disco, sem_camera = 10, 0, False, False
     login_bom = None  # câmera, usuário e senha que já gravaram: com eles dá para insistir sem medo de bloqueio

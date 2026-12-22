@@ -37,7 +37,7 @@ class _TelaServidorState extends State<TelaServidor> {
   bool get _atual => (_estado?['versao'] as num? ?? 0) >= 2;
 
   static const _demo = {
-    'versao': 2, 'qualidade': 'hd', 'gb_dia': {'hd': 5.0, 'eco': 1.0}, 'minimo_livre_gb': 5.0, 'camera': '192.168.1.10',
+    'versao': 3, 'movimento': {'ligado': true, 'sensibilidade': 'media', 'faltam': 0}, 'qualidade': 'hd', 'gb_dia': {'hd': 5.0, 'eco': 1.0}, 'minimo_livre_gb': 5.0, 'camera': '192.168.1.10',
     'ativo': true, 'gravando': true, 'dias': 5, 'limite_gb': 0.0, 'pasta': '/storage/emulated/0/CameraGravacoes',
     'livre_gb': 17.4, 'usado_gb': 20.6, 'videos': 1180, 'gb_por_dia': 4.8,
   };
@@ -306,6 +306,39 @@ class _TelaServidorState extends State<TelaServidor> {
     );
   }
 
+  List<Widget> _movimento(Map<String, dynamic> m) {
+    final ligado = m['ligado'] == true, nivel = '${m['sensibilidade']}', faltam = (m['faltam'] as num? ?? 0).toInt();
+    Future<void> mudar(bool l, String s) =>
+        _pedir(() => _servidor.movimento(l, s), demo: {'movimento': {'ligado': l, 'sensibilidade': s, 'faltam': 0}});
+    return [
+      _titulo('Movimento'),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Procurar movimento nas gravações'),
+        subtitle: _texto(faltam > 0
+            ? 'Olhando os vídeos: ${faltam == 1 ? 'falta 1' : 'faltam $faltam'}'
+            : 'O próprio servidor olha cada vídeo e marca quando algo se mexeu'),
+        value: ligado,
+        onChanged: _ocupado ? null : (v) => mudar(v, nivel),
+      ),
+      if (ligado) ...[
+        const SizedBox(height: 8),
+        SegmentedButton<String>(
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(value: 'baixa', label: Text('Pouca')),
+            ButtonSegment(value: 'media', label: Text('Média')),
+            ButtonSegment(value: 'alta', label: Text('Muita')),
+          ],
+          selected: {nivel},
+          onSelectionChanged: _ocupado ? null : (s) => mudar(ligado, s.first),
+        ),
+        const SizedBox(height: 8),
+        _texto('Sensibilidade. Se árvores ou insetos marcam demais, use Pouca. Vale também para o que já foi gravado.'),
+      ],
+    ];
+  }
+
   List<Widget> _gravacao(Map<String, dynamic> e) {
     final dias = (e['dias'] as num).toInt();
     final usado = (e['usado_gb'] as num? ?? 0).toDouble(), livre = (e['livre_gb'] as num? ?? 0).toDouble();
@@ -344,17 +377,18 @@ class _TelaServidorState extends State<TelaServidor> {
         _opcaoQualidade(e, 'hd', 'HD', 'mais nítida'),
         _opcaoQualidade(e, 'eco', 'Econômica', 'ocupa bem menos'),
       ],
+      if (e['movimento'] case final Map<String, dynamic> m) ..._movimento(m),
       _titulo('Espaço'),
       LinearProgressIndicator(value: usado + livre > 0 ? usado / (usado + livre) : 0, minHeight: 6),
       const SizedBox(height: 8),
       _texto('${gb(usado)} GB de gravações · ${gb(livre)} GB livres'),
       if (!_atual) ...[
         const SizedBox(height: 4),
-        _texto('Para escolher a qualidade, atualize o gravador no servidor.'),
+        _texto('Para escolher a qualidade e ver onde teve movimento, atualize o gravador no servidor.'),
       ],
       const SizedBox(height: 20),
       FilledButton.icon(
-        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TelaVideos(config: _cfg, atual: _atual))),
+        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TelaVideos(config: _cfg))),
         icon: const Icon(Icons.play_circle_outline, size: 18),
         label: const Text('Ver gravações'),
       ),

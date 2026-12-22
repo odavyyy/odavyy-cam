@@ -34,7 +34,7 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
   late final Config _config = widget.config;
   List<Camera> _cameras = [];
   ControlePtz? _ptz;
-  bool _hd = false; // SD abre com bem menos atraso
+  late bool _hd = _config.hd;
   int _destaque = 0;
   bool _cheia = false;
   bool _solto = false;
@@ -70,7 +70,7 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
       c.dispose();
     }
     _cameras = [
-      for (final (i, l) in _config.lentes.indexed) Camera(canal: i, nome: l.nome, movel: l.movel),
+      for (final (i, l) in _config.lentes.indexed) Camera(canal: i, nome: l.nome, movel: l.movel)..aoAvisar = _avisar,
     ];
     _destaque = _destaque.clamp(0, _cameras.length - 1);
     for (final c in _cameras) {
@@ -185,6 +185,22 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
         sim ? [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight] : DeviceOrientation.values);
   }
 
+  /// F ou F11: tela cheia. 1 a 4: escolher a lente. M: som.
+  bool _atalho(LogicalKeyboardKey tecla) {
+    if (tecla == LogicalKeyboardKey.keyF || tecla == LogicalKeyboardKey.f11) {
+      _telaCheia(!_cheia);
+      return true;
+    }
+    if (tecla == LogicalKeyboardKey.keyM && !modoDemo && _cameras[_destaque].canal == 0) {
+      _cameras[_destaque].alternarSom();
+      return true;
+    }
+    final lente = const [LogicalKeyboardKey.digit1, LogicalKeyboardKey.digit2, LogicalKeyboardKey.digit3, LogicalKeyboardKey.digit4].indexOf(tecla);
+    if (lente < 0 || lente >= _cameras.length) return false;
+    setState(() => _destaque = lente);
+    return true;
+  }
+
   Widget _imagem(Camera c) =>
       modoDemo ? fotoDemo(c.canal) : Video(controller: c.video, controls: NoVideoControls);
 
@@ -260,14 +276,18 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
       AnimatedSwitcher(
         duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
         switchInCurve: Curves.easeOutCubic,
-        child: InteractiveViewer(key: ValueKey(camera.canal), maxScale: 5, child: _quadro(camera, principal: true)),
+        child: GestureDetector(
+          key: ValueKey(camera.canal),
+          onDoubleTap: () => _telaCheia(!_cheia),
+          child: InteractiveViewer(maxScale: 5, child: _quadro(camera, principal: true)),
+        ),
       ),
       Positioned(
         right: 8,
         bottom: 8,
         child: IconButton(
           style: IconButton.styleFrom(backgroundColor: const Color(0xB3000000)),
-          tooltip: _cheia ? 'Sair da tela cheia' : 'Tela cheia',
+          tooltip: _cheia ? 'Sair da tela cheia (F)' : 'Tela cheia (F)',
           icon: Icon(_cheia ? Icons.fullscreen_exit : Icons.fullscreen, color: Cores.texto),
           onPressed: () => _telaCheia(!_cheia),
         ),
@@ -414,6 +434,8 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
         selected: {_hd},
         onSelectionChanged: (s) {
           setState(() => _hd = s.first);
+          _config.hd = _hd;
+          if (!modoDemo) _config.salvar();
           // só a primeira lente tem SD; reabrir as outras à toa poderia derrubá-las
           if (_config.completa && !modoDemo) _cameras.first.ligar(_config, hd: _hd);
         },
@@ -494,6 +516,7 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
             _telaCheia(false);
             return KeyEventResult.handled;
           }
+          if (evento is KeyDownEvent && _cameras.isNotEmpty && _atalho(evento.logicalKey)) return KeyEventResult.handled;
           final direcao = _teclas[evento.logicalKey];
           if (direcao == null || _cameras.isEmpty || !_cameras[_destaque].movel) return KeyEventResult.ignored;
           if (evento is KeyDownEvent) _mover(direcao, true);

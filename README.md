@@ -7,9 +7,9 @@
 **Português** · [English](README.en.md)
 
 <p align="center">
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.svg" alt="Baixar o APK para Android (v1.1.0)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.svg" alt="Baixar o APK para Android (v1.2.0)" width="330"></a>
   &nbsp;&nbsp;
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.svg" alt="Baixar para Windows (v1.1.0)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.svg" alt="Baixar para Windows (v1.2.0)" width="330"></a>
 </p>
 
 <p align="center">
@@ -31,6 +31,8 @@ sem conta, sem nuvem e sem propaganda. Criado por [odavyyy](https://github.com/o
 - Foto e gravação no próprio celular ou computador
 - Liga e desliga a gravação no cartão da câmera
 - Gravação contínua no seu próprio servidor, com download pelo app
+- **Só o que se mexeu:** o servidor marca os movimentos do dia, e o app pula as horas paradas
+- **Salvar um pedaço:** escolha o começo e o fim e guarde só aquele trecho, sem perder qualidade
 - Atualização pelo próprio app, quando você quiser
 
 ## Telas
@@ -146,10 +148,29 @@ Na tela do servidor você escolhe:
 - **Guardar por** 3, 5 ou 7 dias. O mais antigo é apagado sozinho.
 - **Qualidade:** HD ou econômica, com quantos dias cabem em cada uma. Na câmera testada, a HD gasta de 4 a 5 GB por dia e a econômica cerca de 1 GB.
 - **Ver gravações** (botão grande na tela inicial): por dia e horário, tocando direto do servidor, sem baixar. Uma barra de 0h a 24h leva direto à hora que você quer.
+- **Movimento** (ligado de fábrica): o servidor olha cada gravação pronta, cria uma miniatura e anota quando algo se mexeu. Os movimentos aparecem em laranja na barra do dia. Em **Movimento** você desliga ou escolhe a sensibilidade: pouca, média ou muita. A análise roda no seu computador, nada sai dele.
 
-O gravador sempre deixa 5 GB livres no disco. Quem já tinha o servidor precisa copiar o `gravar.py` novo para ele para ter a qualidade e todos os dias na lista.
+Ao assistir você pode avançar ou voltar 10 segundos, mudar a velocidade, ir de um movimento ao outro, ligar **Só movimento**, tirar foto e **salvar um pedaço** (até 1 hora, inclusive passando de um arquivo para outro).
+
+Com **Movimento** ligado, o gravador também reorganiza cada arquivo pronto para o player pular na hora para qualquer minuto. A imagem e o som não mudam: o original só é trocado depois de a cópia conferir. Na primeira vez ele passa por tudo o que já está gravado, em segundo plano: no PC de teste foram uns 4 segundos por arquivo, ou perto de 2h30 para 7 dias. Num celular antigo demora mais. Num cartão de memória, isso significa gravar cada arquivo duas vezes; se preferir evitar, desligue **Movimento**.
+
+A detecção compara imagens, não reconhece pessoas: chuva forte, sombra ou farol podem aparecer como movimento. Quando a câmera gira, aquele instante é ignorado.
+
+O gravador sempre deixa 5 GB livres no disco. Quem já tinha o servidor precisa copiar o `gravar.py` novo para ele para ter a qualidade, todos os dias na lista, os movimentos, as miniaturas e o recorte. Com o servidor antigo, o resto continua funcionando.
 
 O servidor usa só a rede de casa, sem criptografia, inclusive quando recebe a senha da câmera. Não abra a porta dele no roteador.
+
+## Atalhos no computador
+
+| Tecla | Ao vivo | Gravações |
+|---|---|---|
+| **F** ou **F11** | Tela cheia | Tela cheia |
+| **1** a **4** | Troca de lente | |
+| **M** | Liga ou desliga o som | |
+| **Espaço** | | Toca ou pausa |
+| **←** e **→** | Move a câmera | Volta ou avança 10 segundos |
+| **P** e **N** | | Movimento anterior ou próximo |
+| **+** e **-** | | Velocidade |
 
 ## O que acessa a internet
 
@@ -162,7 +183,8 @@ Testado num único modelo, XiongMai **X3-WE2Q** (três lentes), com o app no Win
 
 - **Com a câmera de verdade, no PC:** vídeo ao vivo, foto, gravação, movimento, busca da câmera na rede e o servidor de gravação.
 - **No celular, em modo de demonstração:** as telas, o nome das posições e a atualização até o instalador do Android abrir.
-- **Ainda não testado:** as telas do servidor e o vídeo das gravações no celular pelo Wi-Fi; falar pela câmera, a sirene, a troca de luz e de visão noturna e os movimentos automáticos com a câmera de verdade; a foto automática das posições com a câmera de verdade, a atualização completa no celular e no computador a partir de uma versão publicada,
+- **Só com vídeos de teste e uma câmera simulada, no PC:** a detecção de movimento, as miniaturas, o recorte, a nova tela de gravações, as lentes em H.264 e o aviso de gravação interrompida.
+- **Ainda não testado:** os atalhos de teclado; as telas do servidor e o vídeo das gravações no celular pelo Wi-Fi; falar pela câmera, a sirene, a troca de luz e de visão noturna e os movimentos automáticos com a câmera de verdade; a foto automática das posições com a câmera de verdade, a atualização completa no celular e no computador a partir de uma versão publicada,
   o celular conectando no servidor pelo Wi-Fi e o servidor em Linux ou Termux.
 
 ## Limitações

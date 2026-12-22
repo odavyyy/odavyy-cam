@@ -7,9 +7,9 @@
 [Português](README.md) · **English**
 
 <p align="center">
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.en.svg" alt="Download the Android APK (v1.1.0)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk"><img src="docs/botoes/android.en.svg" alt="Download the Android APK (v1.2.0)" width="330"></a>
   &nbsp;&nbsp;
-  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.en.svg" alt="Download for Windows (v1.1.0)" width="330"></a>
+  <a href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe"><img src="docs/botoes/windows.en.svg" alt="Download for Windows (v1.2.0)" width="330"></a>
 </p>
 
 <p align="center">
@@ -31,6 +31,8 @@ with no account, no cloud and no ads. Created by [odavyyy](https://github.com/od
 - Snapshots and recording on the phone or PC
 - Turns SD card recording on and off
 - Continuous recording on your own server (Windows, Linux or Termux), found automatically on your Wi-Fi, with HD or low-bitrate recording and playback by day inside the app
+- **Motion only:** your server marks when something moved, and the player skips the still parts. It compares images on your own computer; it does not recognise people
+- **Save a piece:** pick a start and an end and keep just that part, without re-encoding
 - In-app updates, only when you ask, verified with SHA-256
 
 - **Talk, siren and light** (when the camera supports them): hold to talk, manual alarm, one tap white light and infrared, restoring the previous setting when turned off.
@@ -51,6 +53,8 @@ Screenshots were taken in demo mode, with public domain (CC0) photos from Wikime
 ## Tested
 
 Only one camera model (XiongMai X3-WE2Q), on Windows 11 and a Galaxy A9 (Android 8). Real-camera tests ran on the PC.
+Motion detection, thumbnails, clips, the new recordings screen and H.264 lenses were tested only with synthetic video and a simulated camera.
+With motion detection on, the server also rewrites each finished file once (no re-encoding, checked before replacing) so seeking is instant.
 The Portuguese page lists what was and was not tested.
 
 ## Credits and license

@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'config.dart';
+import 'trechos.dart';
 
 /// Quantos dias de gravação cabem. O que já está gravado também conta: o mais antigo dá lugar ao novo.
 int diasQueCabem(Map<String, dynamic> estado, String qualidade) {
@@ -99,7 +101,7 @@ class ServidorGravacao {
   String urlVideo(String nome) => base.resolve('/video/$nome').toString();
 
   Future<T> _com<T>(String metodo, String caminho, Future<T> Function(HttpClientResponse r) ler,
-      {Object? corpo}) async {
+      {Object? corpo, Duration espera = const Duration(seconds: 10)}) async {
     final http = HttpClient()..connectionTimeout = const Duration(seconds: 5);
     try {
       final pedido = await http.openUrl(metodo, base.resolve(caminho));
@@ -111,12 +113,23 @@ class ServidorGravacao {
           ..contentLength = bytes.length
           ..add(bytes);
       }
-      final r = await pedido.close().timeout(const Duration(seconds: 10));
+      final r = await pedido.close().timeout(espera);
       if (r.statusCode == 401) throw Exception('Código do servidor incorreto.');
+      if (r.statusCode != 200 && caminho.startsWith('/clipe')) {
+        throw Exception(switch (r.statusCode) {
+          404 => 'Não há gravação nesse horário.',
+          409 => 'A qualidade da gravação mudou no meio desse trecho. Escolha um trecho só de um lado da mudança.',
+          503 => 'O servidor já está montando outro vídeo. Tente de novo em instantes.',
+          507 => 'O servidor está sem espaço para montar o vídeo.',
+          _ => 'O servidor não conseguiu montar o vídeo (código ${r.statusCode}).',
+        });
+      }
       if (r.statusCode != 200) throw Exception('O servidor respondeu ${r.statusCode}.');
       return await ler(r);
     } on SocketException {
       throw ServidorSumiu();
+    } on TimeoutException {
+      throw Exception('O servidor demorou demais para responder.');
     } finally {
       http.close();
     }
@@ -162,7 +175,35 @@ class ServidorGravacao {
 
   Future<List<Map<String, dynamic>>> videosDoDia(String dia) => _lista('/videos?dia=$dia');
 
-  Future<void> baixar(String nome, File destino) => _com('GET', '/video/$nome', (r) async {
-        await r.pipe(destino.openWrite());
-      });
+  Future<void> baixar(String nome, File destino) => _paraArquivo('/video/$nome', destino);
+
+  /// O nome final só aparece com o vídeo inteiro: um download que cai no meio não deixa arquivo quebrado.
+  Future<void> _paraArquivo(String caminho, File destino, {Duration espera = const Duration(seconds: 10)}) async {
+    final parte = File('${destino.path}.parte');
+    try {
+      await _com('GET', caminho, (r) => r.timeout(const Duration(seconds: 30)).pipe(parte.openWrite()), espera: espera);
+      await parte.rename(destino.path);
+    } on Object {
+      if (await parte.exists()) await parte.delete();
+      rethrow;
+    }
+  }
+
+  // Daqui para baixo, só em gravador com "versao" 3 ou mais.
+
+  String urlMiniatura(String nome) => base.resolve('/miniatura/${nome.replaceFirst('.mp4', '.jpg')}').toString();
+
+  /// Os movimentos do dia, em ordem, e quantos trechos o servidor ainda não olhou.
+  Future<(List<Evento>, int)> eventos(String dia) async {
+    final j = await _mapa('GET', '/eventos?dia=$dia');
+    return ([for (final e in j['eventos'] as List) Evento.de(e as Map<String, dynamic>)], (j['faltam'] as num).toInt());
+  }
+
+  /// [sensibilidade]: baixa, media ou alta.
+  Future<Map<String, dynamic>> movimento(bool ligado, String sensibilidade) =>
+      _mapa('POST', '/movimento?ligado=${ligado ? 1 : 0}&sensibilidade=$sensibilidade');
+
+  /// Um vídeo só, do segundo [de] ao [ate] do dia, mesmo atravessando vários trechos.
+  Future<void> baixarClipe(String dia, int de, int ate, File destino) =>
+      _paraArquivo('/clipe?dia=$dia&de=$de&ate=$ate', destino, espera: const Duration(minutes: 3));
 }
