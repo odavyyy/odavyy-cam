@@ -17,4 +17,26 @@ void main() {
     await t.pumpWidget(MaterialApp(home: TelaRotina(key: UniqueKey(), config: config)));
     expect(find.textContaining('o dia todo'), findsOneWidget);
   });
+
+  testWidgets('o botão de testar volta para o vídeo pedindo o teste', (t) async {
+    t.view
+      ..physicalSize = const Size(360, 1600)
+      ..devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    bool? pediu;
+    await t.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (c) => TextButton(
+          onPressed: () async =>
+              pediu = await Navigator.push<bool>(c, MaterialPageRoute(builder: (_) => TelaRotina(config: Config()))),
+          child: const Text('abrir'),
+        ),
+      ),
+    ));
+    await t.tap(find.text('abrir'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Testar a ronda agora'));
+    await t.pumpAndSettle();
+    expect(pediu, isTrue);
+  });
 }

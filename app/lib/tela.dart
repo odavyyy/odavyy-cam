@@ -90,22 +90,33 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
 
   void _novoPiloto() {
     final ptz = _ptz;
+    _piloto?.encerrar();
     _piloto = ptz == null ? null : Piloto(ptz, _config.rotina, DateTime.now());
-    _situacao.value = _piloto?.vigia.situacao(DateTime.now()) ?? '';
+    _situacao.value = _piloto?.situacao(DateTime.now()) ?? '';
   }
 
   Future<void> _automatico() async {
     final piloto = _piloto;
     if (piloto == null) return;
     await piloto.passo(DateTime.now());
-    if (mounted && piloto == _piloto) _situacao.value = piloto.vigia.situacao(DateTime.now());
+    if (mounted && piloto == _piloto) _situacao.value = piloto.situacao(DateTime.now());
   }
 
   Future<void> _rotina() async {
-    await Navigator.push(context, MaterialPageRoute(builder: (_) => TelaRotina(config: _config)));
+    final testar = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => TelaRotina(config: _config)));
     if (!mounted) return;
     _novoPiloto();
-    setState(() {});
+    // no teste, a tela mostra a lente que se mexe
+    setState(() {
+      if (testar == true) _destaque = _cameras.indexWhere((c) => c.movel).clamp(0, _cameras.length - 1);
+    });
+    if (testar == true) {
+      await _piloto?.testar((texto) {
+        if (!mounted) return;
+        _situacao.value = texto;
+        _avisar(texto);
+      });
+    }
   }
 
   /// Solta as lentes para o vídeo das gravações rodar leve. Gravando neste aparelho, elas continuam.
@@ -133,6 +144,7 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
       _solto = true;
       _ptz?.fechar();
       _ptz = null;
+      _piloto?.encerrar();
       _piloto = null;
       for (final c in _cameras) {
         c.desligar();
@@ -147,6 +159,7 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _relogio?.cancel();
+    _piloto?.encerrar();
     _situacao.dispose();
     _ptz?.fechar();
     for (final c in _cameras) {

@@ -110,6 +110,8 @@ Em **Voltar sozinha e ronda**, abaixo das posições (salve as posições antes)
 
 Os três só começam depois do tempo **sem ninguém mexer** (5 minutos, se você não mudar). Embaixo do botão, a tela ao vivo diz o que está acontecendo: quanto falta, se a ronda está fora do horário ou se a câmera recusou a posição.
 
+Para conferir na hora, toque em **Testar a ronda agora**, abaixo das posições da ronda: a câmera passa uma vez por cada posição escolhida, a qualquer hora, e você acompanha pelo vídeo.
+
 Vem tudo desligado e **só funciona com o app aberto**: no celular, ao sair do app, para. Ligue em um aparelho só: ele não sabe quando alguém está olhando por outro, e pode mover a câmera mesmo assim.
 
 ## Atualizar

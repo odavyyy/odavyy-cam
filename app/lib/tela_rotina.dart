@@ -93,6 +93,22 @@ class _TelaRotinaState extends State<TelaRotina> {
                   ),
               ]),
             ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: OutlinedButton.icon(
+                onPressed: r.pontos.isEmpty ? null : () => Navigator.pop(context, true),
+                icon: const Icon(Icons.play_arrow),
+                label: const Text('Testar a ronda agora'),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                'Passa uma vez por cada posição escolhida, 10 segundos em cada, a qualquer hora. '
+                'Se você mexer na câmera, o teste para.',
+                style: TextStyle(fontSize: 12, color: Cores.texto2),
+              ),
+            ),
             _escolha('Começa às', r.das, horas, (h) => '$h h', (v) => r.das = v),
             _escolha('Termina às', r.ate, horas, (h) => '$h h', (v) => r.ate = v),
             _escolha('Tempo em cada posição', r.parada, const [15, 30, 60, 120], (s) => s < 60 ? '$s s' : '${s ~/ 60} min',

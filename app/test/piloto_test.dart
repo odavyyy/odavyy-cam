@@ -76,6 +76,59 @@ void main() {
     expect(camera.logins, 2);
   });
 
+  group('teste da ronda', () {
+    const rapido = Duration(milliseconds: 40);
+    Piloto piloto(List<int> pontos) => Piloto(ptz, Rotina()..pontos = pontos, dia);
+
+    test('passa uma vez por cada posição, de dia e com a ronda desligada', () async {
+      final ditos = <String>[];
+      final p = piloto([1, 3, 4]);
+      await p.testar(ditos.add, parada: rapido);
+      expect(camera.idas, [1, 3, 4]);
+      expect(ditos, [
+        'Teste da ronda, 1 de 3: Posição 1',
+        'Teste da ronda, 2 de 3: Posição 3',
+        'Teste da ronda, 3 de 3: Posição 4',
+        'Teste terminado: a câmera aceitou todas as posições.',
+      ]);
+      expect(p.situacao(DateTime.now()), ditos.last);
+      expect(p.situacao(DateTime.now().add(const Duration(minutes: 2))), '');
+    });
+
+    test('para se alguém mexer', () async {
+      final ditos = <String>[];
+      final fim = piloto([1, 2, 3]).testar(ditos.add, parada: const Duration(milliseconds: 400));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      await ptz.preset('GotoPreset', 6);
+      await fim;
+      expect(camera.idas, [1, 6]);
+      expect(ditos.last, contains('interrompido'));
+    });
+
+    test('diz o que a câmera recusou', () async {
+      camera.retPreset = 103;
+      final ditos = <String>[];
+      await piloto([1, 2]).testar(ditos.add, parada: rapido);
+      expect(ditos.last, 'Teste terminado. A câmera recusou: Posição 1, Posição 2. Salve de novo.');
+    });
+
+    test('para na primeira falha de rede ou de senha', () async {
+      camera.retLogin = 203;
+      final ditos = <String>[];
+      await piloto([1, 2]).testar(ditos.add, parada: rapido);
+      expect((camera.logins, ditos.last), (1, 'O teste parou em Posição 1. Usuário ou senha incorretos.'));
+    });
+
+    test('sair da tela no meio não manda mais nada', () async {
+      final p = piloto([1, 2]);
+      final fim = p.testar((_) {}, parada: const Duration(milliseconds: 200));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      p.encerrar();
+      await fim;
+      expect(camera.idas, [1]);
+    });
+  });
+
   test('a tela explica por que nada se mexe', () {
     String diz(Rotina r, DateTime inicio, int s) => Vigia(r, inicio).situacao(inicio.add(Duration(seconds: s)));
     expect(diz(Rotina(), dia, 0), '');
