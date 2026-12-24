@@ -20,7 +20,7 @@ function Achar($nome, $lugares, $pacote) {
 }
 
 $flutter = Achar 'flutter' @('C:/dev/flutter/bin/flutter.bat')
-$nsis = Achar 'makensis' @("${env:ProgramFiles(x86)}/NSIS/makensis.exe") 'NSIS.NSIS'
+$nsis = Achar 'makensis' @("${env:ProgramFiles(x86)}/NSIS/makensis.exe", "$env:LOCALAPPDATA/electron-builder/Cache/nsis/nsis-3.0.4.1/makensis.exe") 'NSIS.NSIS'
 $gh = Achar 'gh' @("$env:ProgramFiles/GitHub CLI/gh.exe") 'GitHub.cli'
 $sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { 'C:/dev/android-sdk' }
 $apksigner = Get-ChildItem "$sdk/build-tools/*/apksigner.bat" | Sort-Object FullName | Select-Object -Last 1
