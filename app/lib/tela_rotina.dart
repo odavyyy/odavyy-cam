@@ -54,6 +54,9 @@ class _TelaRotinaState extends State<TelaRotina> {
                 style: TextStyle(color: Cores.texto2),
               ),
             ),
+            // vale para os três, a ronda também
+            _escolha('Esperar sem ninguém mexer', r.espera, const [1, 2, 5, 10, 30], (m) => '$m min', (v) => r.espera = v),
+            const Divider(),
             SwitchListTile(
               title: const Text('Voltar para um lugar'),
               subtitle: const Text('Quando ninguém estiver mexendo'),
@@ -61,7 +64,6 @@ class _TelaRotinaState extends State<TelaRotina> {
               onChanged: (v) => _mudar(() => r.voltar = v),
             ),
             _posicao('Lugar principal', r.casa, (v) => r.casa = v),
-            _escolha('Esperar sem ninguém mexer', r.espera, const [1, 2, 5, 10, 30], (m) => '$m min', (v) => r.espera = v),
             const Divider(),
             SwitchListTile(
               title: const Text('Olhar outro lugar de tempos em tempos'),
@@ -75,7 +77,8 @@ class _TelaRotinaState extends State<TelaRotina> {
             const Divider(),
             SwitchListTile(
               title: const Text('Ronda'),
-              subtitle: const Text('Passa por cada posição escolhida, uma depois da outra'),
+              subtitle: Text('Passa por cada posição escolhida, uma depois da outra, '
+                  '${r.das == r.ate ? 'o dia todo' : 'só das ${r.das} h às ${r.ate} h'}'),
               value: r.ronda,
               onChanged: (v) => _mudar(() => r.ronda = v),
             ),

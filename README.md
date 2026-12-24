@@ -106,7 +106,9 @@ Em **Voltar sozinha e ronda**, abaixo das posições (salve as posições antes)
 
 - **Voltar para um lugar** (o portão, por exemplo) quando ninguém mexer por alguns minutos.
 - **Olhar outro lugar** (os fundos) de tempos em tempos e voltar.
-- **Ronda:** à noite, passar pelas posições escolhidas, uma depois da outra.
+- **Ronda:** passar pelas posições escolhidas, uma depois da outra. Vem das 22 h às 6 h; com o começo e o fim na mesma hora, vale o dia todo.
+
+Os três só começam depois do tempo **sem ninguém mexer** (5 minutos, se você não mudar). Embaixo do botão, a tela ao vivo diz o que está acontecendo: quanto falta, se a ronda está fora do horário ou se a câmera recusou a posição.
 
 Vem tudo desligado e **só funciona com o app aberto**: no celular, ao sair do app, para. Ligue em um aparelho só: ele não sabe quando alguém está olhando por outro, e pode mover a câmera mesmo assim.
 

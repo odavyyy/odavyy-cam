@@ -15,8 +15,8 @@ import 'gravacoes.dart';
 import 'marca.dart';
 import 'painel.dart';
 import 'posicoes.dart';
+import 'piloto.dart';
 import 'ptz.dart';
-import 'rotina.dart';
 import 'tela_rotina.dart';
 import 'tela_videos.dart';
 import 'tema.dart';
@@ -38,9 +38,9 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
   int _destaque = 0;
   bool _cheia = false;
   bool _solto = false;
-  late Vigia _vigia = Vigia(_config.rotina, DateTime.now());
+  Piloto? _piloto;
+  final _situacao = ValueNotifier('');
   Timer? _relogio;
-  int _movimentos = 0;
 
   static final _teclas = <LogicalKeyboardKey, String>{
     LogicalKeyboardKey.arrowUp: 'DirectionUp',
@@ -64,8 +64,7 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
   void _ligar() {
     _ptz?.fechar();
     _ptz = modoDemo ? null : ControlePtz(_config);
-    _movimentos = 0;
-    _vigia = Vigia(_config.rotina, DateTime.now());
+    _novoPiloto();
     for (final c in _cameras) {
       c.dispose();
     }
@@ -89,31 +88,23 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
     if (mounted && _config.completa) _ligar();
   }
 
-  /// Movimentos automáticos. Qualquer comando da pessoa zera a espera.
-  Future<void> _automatico() async {
+  void _novoPiloto() {
     final ptz = _ptz;
-    if (ptz == null || !_config.rotina.ligada) return;
-    final agora = DateTime.now();
-    if (ptz.movimentos != _movimentos) {
-      _movimentos = ptz.movimentos;
-      _vigia.usou(agora);
-      return;
-    }
-    final posicao = _vigia.decidir(agora);
-    if (posicao == null) return;
-    final envio = ptz.preset('GotoPreset', posicao);
-    _movimentos = ptz.movimentos;
-    try {
-      await envio;
-    } on Object {
-      // câmera fora do ar: tenta de novo na próxima vez
-    }
+    _piloto = ptz == null ? null : Piloto(ptz, _config.rotina, DateTime.now());
+    _situacao.value = _piloto?.vigia.situacao(DateTime.now()) ?? '';
+  }
+
+  Future<void> _automatico() async {
+    final piloto = _piloto;
+    if (piloto == null) return;
+    await piloto.passo(DateTime.now());
+    if (mounted && piloto == _piloto) _situacao.value = piloto.vigia.situacao(DateTime.now());
   }
 
   Future<void> _rotina() async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => TelaRotina(config: _config)));
     if (!mounted) return;
-    _vigia = Vigia(_config.rotina, DateTime.now());
+    _novoPiloto();
     setState(() {});
   }
 
@@ -142,6 +133,7 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
       _solto = true;
       _ptz?.fechar();
       _ptz = null;
+      _piloto = null;
       for (final c in _cameras) {
         c.desligar();
       }
@@ -155,6 +147,7 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _relogio?.cancel();
+    _situacao.dispose();
     _ptz?.fechar();
     for (final c in _cameras) {
       c.dispose();
@@ -411,12 +404,19 @@ class _TelaAoVivoState extends State<TelaAoVivo> with WidgetsBindingObserver {
             const Text('Esta lente é fixa.', textAlign: TextAlign.center, style: TextStyle(color: Cores.apagado)),
           ],
           const SizedBox(height: 16),
-          if (_cameras.any((c) => c.movel))
+          if (_cameras.any((c) => c.movel)) ...[
             TextButton.icon(
               onPressed: _rotina,
               icon: const Icon(Icons.update, size: 18),
               label: Text(_config.rotina.ligada ? 'Movimentos automáticos: ligados' : 'Voltar sozinha e ronda'),
             ),
+            ValueListenableBuilder(
+              valueListenable: _situacao,
+              builder: (_, texto, _) => texto.isEmpty
+                  ? const SizedBox()
+                  : Text(texto, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Cores.texto2)),
+            ),
+          ],
           TextButton.icon(
             onPressed: _gravacoes,
             icon: const Icon(Icons.video_library_outlined, size: 18),
