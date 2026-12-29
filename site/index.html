@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>oDavyy Cam: sua câmera Wi-Fi, sem nuvem</title>
+<meta name="description" content="App grátis para Android e Windows que mostra câmeras Wi-Fi XiongMai (as do iCSee) pela rede de casa, sem conta, sem nuvem e sem propaganda.">
+<meta name="theme-color" content="#101113">
+<meta property="og:title" content="oDavyy Cam: sua câmera Wi-Fi, sem nuvem">
+<meta property="og:description" content="App grátis para Android e Windows que fala direto com a câmera, pela rede de casa.">
+<meta property="og:image" content="https://odavyyy.github.io/odavyy-cam/img/banner.jpg">
+<link rel="icon" href="img/logo.svg">
+<style>
+:root{color-scheme:dark;--fundo:#101113;--painel:#16171a;--alto:#1e2023;--linha:#2c2e32;--txt:#ecedee;--sec:#b4b7bc;--ambar:#e8a33d;--no:#1a1307;--e:cubic-bezier(.2,.7,.2,1)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--fundo);color:var(--txt);font:17px/1.6 "Segoe UI",Roboto,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-underline-offset:3px}a:hover{color:var(--ambar)}img{max-width:100%;height:auto;display:block}
+:focus-visible{outline:2px solid var(--ambar);outline-offset:3px}
+.w{max-width:1160px;margin:0 auto;padding:0 24px}
+header .w{display:flex;align-items:center;gap:12px;height:72px;font-weight:600}
+header img{width:36px}b.c{color:var(--ambar);font-weight:inherit}
+header nav{margin-left:auto;display:flex;gap:24px;font-weight:400;font-size:15px;color:var(--sec)}header nav a{text-decoration:none;padding:10px 0}
+.hero{display:grid;grid-template-columns:5fr 6fr;gap:56px;align-items:center;padding-top:24px;padding-bottom:72px}
+h1{font-size:clamp(40px,5.4vw,64px);line-height:1.05;letter-spacing:-.02em;margin:0 0 20px;font-weight:700}
+.hero p{font-size:19px;color:var(--sec);margin:0 0 28px;max-width:30em}
+.bts{display:flex;flex-wrap:wrap;gap:12px}
+.bt{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:8px;font-weight:600;text-decoration:none;background:var(--ambar);color:var(--no);transition:background-color .15s var(--e)}
+.bt:hover{background:#f2b354;color:var(--no)}
+.hero .nota{font-size:15px;margin:16px 0 0}
+/* prévia que dá para mexer */
+.demo{border:1px solid var(--linha);border-radius:12px;background:var(--painel);padding:12px}
+.demo .aviso{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 16px;margin:0 4px 10px;font-size:14px;color:var(--sec);max-width:none}.aviso strong{color:var(--txt)}
+.vista,.mini{position:relative;overflow:hidden;aspect-ratio:16/9;border-radius:8px;background:#000}
+.vista img,.mini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:0 0}
+.vista.vai img{transition:transform .7s var(--e)}
+.vista span{position:absolute;font-size:13px;line-height:1;background:#101113cc;border-radius:6px;padding:7px 10px}
+#nome{top:10px;left:10px}#nome::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#6fbf73;margin-right:7px;vertical-align:1px}#fake{bottom:10px;left:10px}
+.demo button{font:inherit;color:var(--txt);cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lente,.pos{background:none;border:0;padding:0;font-size:13px!important;line-height:1.3!important;color:var(--sec)!important;border-radius:8px}
+#lentes{margin:10px 0 14px}.mini{display:grid;place-items:center;margin-bottom:4px;background:var(--alto);font-size:17px}
+/* os quatro cantos são a marca do app */
+.lente[aria-pressed=true] .mini::after,.risco::after{content:"";position:absolute;inset:5px;pointer-events:none;--t:14px;--g:2px;background:
+linear-gradient(var(--ambar) 0 0) 0 0/var(--t) var(--g),linear-gradient(var(--ambar) 0 0) 0 0/var(--g) var(--t),
+linear-gradient(var(--ambar) 0 0) 100% 0/var(--t) var(--g),linear-gradient(var(--ambar) 0 0) 100% 0/var(--g) var(--t),
+linear-gradient(var(--ambar) 0 0) 0 100%/var(--t) var(--g),linear-gradient(var(--ambar) 0 0) 0 100%/var(--g) var(--t),
+linear-gradient(var(--ambar) 0 0) 100% 100%/var(--t) var(--g),linear-gradient(var(--ambar) 0 0) 100% 100%/var(--g) var(--t);background-repeat:no-repeat}
+.lente[aria-pressed=true]{color:var(--txt)!important}
+.ctl{display:grid;grid-template-columns:168px 1fr;gap:20px;align-items:center}
+.ctl.fixa>*{visibility:hidden}.ctl{position:relative}.ctl>#fixa{display:none}.ctl.fixa>#fixa{display:grid;visibility:visible;position:absolute;inset:0;place-items:center;text-align:center;color:var(--sec);font-size:15px;margin:0;max-width:none}
+.giro{position:relative;width:160px;height:160px;border-radius:50%;background:var(--alto);border:1px solid var(--linha);margin:0 auto}
+.giro::after{content:"";position:absolute;inset:60px;border-radius:50%;background:var(--painel)}
+.giro button{position:absolute;width:52px;height:52px;border:0;background:none;border-radius:50%;display:grid;place-items:center;touch-action:none}
+.giro button:hover{background:#2b2e32}.giro button:active{background:var(--ambar);color:var(--no)}
+.giro svg{width:24px;fill:none;stroke:currentColor;stroke-width:2.6}
+.cima{top:3px;left:53px}.baixo{bottom:3px;left:53px}.esq{left:3px;top:53px}.dir{right:3px;top:53px}
+.cab{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--sec);margin-bottom:4px}
+#salvar{background:none;border:0;padding:0 4px;min-height:36px;color:var(--ambar);font-weight:600}
+#posicoes{gap:8px}
+section{padding:72px 0;border-top:1px solid var(--linha)}
+h2{font-size:clamp(28px,4vw,40px);line-height:1.12;letter-spacing:-.01em;margin:0 0 28px;font-weight:700}
+.faz{display:grid;grid-template-columns:1fr 1fr;gap:28px 56px;margin:0;padding:0;list-style:none}.faz strong{display:block;font-size:19px}.faz span{color:var(--sec)}
+.nao{margin:36px 0 0;color:var(--sec);max-width:46em}.nao strong{color:var(--txt)}
+figure{margin:0}figure img{border-radius:10px;border:1px solid var(--linha);width:100%}figcaption{margin-top:8px;color:var(--sec);font-size:15px}
+.cels{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:32px}
+.risco{position:relative;background:var(--painel);padding:44px 48px}.risco::after{inset:14px;--t:34px;--g:4px}
+.risco ul{margin:0;padding:0;list-style:none;display:grid;gap:18px;max-width:46em}.risco li{color:var(--sec)}.risco li strong{color:var(--txt)}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:56px}.dois p{color:var(--sec);margin:0 0 16px}
+table{border-collapse:collapse;width:100%;align-self:start}td,th{border-bottom:1px solid var(--linha);padding:12px 16px 12px 0;text-align:left;vertical-align:top}td{color:var(--sec)}td:first-child{color:var(--txt)}
+footer{padding:36px 0 52px;border-top:1px solid var(--linha);color:var(--sec);font-size:15px}footer .w{display:flex;align-items:center;gap:20px}footer img{width:52px;flex:none}footer p{margin:0}
+@media(max-width:900px){.hero,.dois,.faz{grid-template-columns:1fr}.hero{gap:36px;padding-top:12px;padding-bottom:52px}section{padding:52px 0}.dois{gap:32px}.cels{grid-template-columns:1fr 1fr;gap:20px 14px}}
+@media(max-width:520px){.w{padding:0 18px}header nav{gap:18px}header nav a:first-child{display:none}.bts .bt{flex:1 1 100%;justify-content:center}.ctl{grid-template-columns:1fr;gap:14px}.risco{padding:40px 30px}.risco::after{inset:10px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style></head><body>
+<header><div class="w"><img src="img/logo.svg" width="36" height="36" alt=""><span>oDavyy <b class="c">Cam</b></span><nav><a href="#faz">O que faz</a><a href="#riscos">Riscos</a><a href="https://github.com/odavyyy/odavyy-cam">Código</a></nav></div></header>
+<main>
+<div class="w hero"><div><h1>Sua câmera <span style="white-space:nowrap">Wi-Fi,</span> sem nuvem</h1>
+<p>Um app pra ver a câmera da sua casa no celular e no PC, direto pela rede de casa. Sem conta e sem propaganda. Mexa na câmera de mentira e veja como é.</p>
+<div class="bts"><a class="bt" href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-arm64.apk">Baixar para Android</a><a class="bt" href="https://github.com/odavyyy/odavyy-cam/releases/latest/download/oDavyyCam-Setup.exe">Baixar para Windows</a></div>
+<p class="nota">Só para câmeras XiongMai, as que usam o aplicativo iCSee. Android 7 ou mais novo, Windows 10 ou 11 de 64 bits. <a href="https://github.com/odavyyy/odavyy-cam/releases/latest">Outros arquivos</a> (celular de 32 bits, versão portátil e servidor).</p></div>
+
+<div class="demo"><p class="aviso"><strong>Demonstração</strong><span>são fotos, não conecta em câmera nenhuma</span></p>
+<div class="vista" id="vista"><img id="foto" src="img/rua.webp" alt="Foto de uma rua com casas, no lugar do vídeo da câmera"><span id="nome">Móvel</span><span id="fake">Demonstração</span></div>
+<div class="tres" id="lentes" role="group" aria-label="Lentes"></div>
+<div class="ctl" id="ctl"><div class="giro" role="group" aria-label="Mover a câmera">
+<button type="button" class="cima" data-x="0" data-y="-1" aria-label="Para cima"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+<button type="button" class="esq" data-x="-1" data-y="0" aria-label="Para a esquerda"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+<button type="button" class="dir" data-x="1" data-y="0" aria-label="Para a direita"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+<button type="button" class="baixo" data-x="0" data-y="1" aria-label="Para baixo"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
+<div><div class="cab"><span>Posições</span><button type="button" id="salvar">Salvar atual</button></div><div class="tres" id="posicoes"></div></div>
+<p id="fixa">Esta lente é fixa. Volte para a Móvel para mexer.</p></div></div></div>
+
+<section id="faz"><div class="w"><h2>O que ele faz, sem enrolação</h2><ul class="faz">
+<li><strong>Mostra ao vivo</strong><span>Em HD ou SD, com tela cheia e zoom. Serve pra aparelho de uma lente ou de várias.</span></li>
+<li><strong>Guarda os lugares com nome e foto</strong><span>Salve "Portão" ou "Esquina", até 6 lugares. Toque na foto e a câmera volta pra lá.</span></li>
+<li><strong>Tira foto e grava no aparelho</strong><span>Vai pra galeria do celular ou pra pasta de vídeos do PC. O vídeo gravado assim sai sem som.</span></li>
+<li><strong>Grava o dia todo no seu computador</strong><span>Um PC que fique ligado vira o seu servidor. Você escolhe guardar 3, 5 ou 7 dias, e o mais antigo se apaga sozinho.</span></li>
+<li><strong>Pula as horas paradas</strong><span>O servidor marca quando algo se mexeu, e você assiste só a essas partes.</span></li>
+<li><strong>Salva só o pedaço que importa</strong><span>Escolha o começo e o fim, até 1 hora, sem perder qualidade.</span></li></ul>
+<p class="nao"><strong>O que ele não faz:</strong> não abre a câmera de fora de casa, não reconhece pessoas, não toca o que está no cartão da câmera e não funciona com câmera de outro tipo.</p></div></section>
+
+<section><div class="w"><h2>Dá uma olhada</h2>
+<figure><img src="img/pc.webp" width="1266" height="713" alt="Tela do app no Windows, com o vídeo, as setas e as posições" loading="lazy"><figcaption>No computador</figcaption></figure>
+<div class="cels">
+<figure><img src="img/celular.webp" width="540" height="960" alt="Tela ao vivo no celular" loading="lazy"><figcaption>Ao vivo</figcaption></figure>
+<figure><img src="img/celular_posicoes.webp" width="540" height="960" alt="Posições salvas, com nome e foto" loading="lazy"><figcaption>Posições com nome e foto</figcaption></figure>
+<figure><img src="img/celular_ajustes.webp" width="540" height="960" alt="Busca da câmera no Wi-Fi e campos de usuário e senha" loading="lazy"><figcaption>Primeira configuração</figcaption></figure>
+<figure><img src="img/celular_gravacoes.webp" width="540" height="960" alt="Escolha de onde gravar: celular, cartão ou servidor" loading="lazy"><figcaption>Onde gravar</figcaption></figure></div>
+<p class="nao">Telas do app em modo de demonstração, com fotos no lugar das câmeras. Nenhuma imagem é de uma câmera de verdade. Na versão atual, um ou outro botão pode ter mudado.</p></div></section>
+
+<section id="riscos"><div class="w"><div class="risco"><h2>Papo reto antes de instalar</h2><ul>
+<li><strong>Só foi testado com uma câmera de verdade.</strong> É a XiongMai X3-WE2Q, de três lentes. Outras do iCSee usam o mesmo protocolo, mas podem se comportar diferente.</li>
+<li><strong>O app não tem assinatura digital.</strong> O Windows e o Android podem avisar na hora de instalar. O <a href="https://github.com/odavyyy/odavyy-cam#instalar">passo a passo está no GitHub</a>.</li>
+<li><strong>O servidor de gravação não usa criptografia.</strong> Nem quando recebe a senha da câmera. Use só na rede de casa e não abra a porta dele no roteador.</li>
+<li><strong>Não fique chutando a senha.</strong> Depois de alguns erros, a câmera bloqueia o aparelho por um tempo.</li></ul></div></div></section>
+
+<section><div class="w dois"><div><h2>Sua imagem não passa por nós</h2><p>Não temos servidor. A câmera, o app e o seu gravador conversam só pela rede de casa. Não tem conta nem coleta de dados de uso.</p><p>O código é aberto: <a href="https://github.com/odavyyy/odavyy-cam">quem quiser pode conferir</a>.</p></div>
+<table><tr><th>Quando</th><th>O app fala com</th></tr><tr><td>Ao abrir, pra ver se há versão nova</td><td>GitHub</td></tr><tr><td>Quando você toca em Atualizar</td><td>GitHub</td></tr><tr><td>No resto do tempo</td><td>Só a sua câmera e o seu servidor, se você montar um</td></tr></table></div></section>
+
+<section><div class="w"><h2>O que já foi testado, e o que falta</h2><div class="dois"><div><p><strong>Com a câmera de verdade, no PC:</strong> vídeo ao vivo, foto, gravação, setas, busca da câmera no Wi-Fi e o servidor de gravação.</p><p><strong>Só com vídeo de teste e câmera simulada:</strong> marcar movimento, salvar um pedaço e a tela nova de gravações.</p></div>
+<div><p><strong>Ainda falta testar com câmera de verdade:</strong> falar pela câmera, sirene, luz, visão noturna, e a câmera voltar sozinha ou fazer ronda. Os botões já existem no app, e alguns só aparecem se o seu modelo tiver o recurso.</p><p>No celular, as telas foram testadas em modo de demonstração. Se algo falhar, <a href="https://github.com/odavyyy/odavyy-cam/issues">conta pra gente</a>.</p></div></div></div></section>
+
+<section><div class="w dois"><div><h2>De onde veio</h2><p>O oDavyy Cam foi criado por <a href="https://github.com/odavyyy">odavyyy</a> e desenvolvido com a ajuda do <a href="https://www.anthropic.com/claude">Claude</a>, da Anthropic. O vídeo roda com <a href="https://flutter.dev/">Flutter</a>, <a href="https://github.com/media-kit/media-kit">media_kit</a> e <a href="https://mpv.io/">libmpv/FFmpeg</a>.</p><p><a href="https://github.com/odavyyy/odavyy-cam/blob/main/LICENSE">Licença MIT</a>: pode usar, mudar e compartilhar.</p></div>
+<div><h2>As fotos</h2><p>Todas em domínio público (CC0), do Wikimedia Commons: <a href="https://commons.wikimedia.org/wiki/File:Residential_Street_in_Key_West,_Florida.jpg">rua em Key West</a>, de Julian Lupyan; <a href="https://commons.wikimedia.org/wiki/File:Houses_along_Front_Street,_Beaufort,_NC.jpg">casas em Beaufort</a>, de Willthacheerleader18; e <a href="https://commons.wikimedia.org/wiki/File:Bukchon_Hanok_Village_03.jpg">vila Bukchon</a>, de Bgag.</p></div></div></section>
+</main>
+<footer><div class="w"><img src="img/logo.svg" width="52" height="52" alt=""><p>Feito por <a href="https://github.com/odavyyy">odavyyy</a>. Achou um problema? <a href="https://github.com/odavyyy/odavyy-cam/issues">Conta pra gente</a>.<br>Projeto independente, sem vínculo com a XiongMai nem com o iCSee.</p></div></footer>
+<script>
+const $=i=>document.getElementById(i),Z=1.75,vista=$('vista'),foto=$('foto');
+const move=(img,p)=>img.style.transform=`translate(${-p.x*(Z-1)*100}%,${-p.y*(Z-1)*100}%) scale(${Z})`;
+const limita=n=>Math.min(1,Math.max(0,n));
+let atual={x:.5,y:.6},movel=true;
+function mini(src,p){const m=document.createElement('div');m.className='mini';if(src){const i=new Image();i.src=src;i.alt='';if(p)move(i,p);m.append(i)}return m}
+function botao(classe,texto,m){const b=document.createElement('button');b.type='button';b.className=classe;b.append(m,texto);return b}
+// lentes
+[['Móvel','img/rua.webp','Foto de uma rua com casas, no lugar do vídeo da câmera'],['Fixa 1','img/casas.webp','Foto de casas com jardim, no lugar do vídeo da câmera'],['Fixa 2','img/vila.webp','Foto de uma casa com portão de madeira, no lugar do vídeo da câmera']].forEach(([nome,src,alt],i)=>{
+const b=botao('lente',nome,mini(src));b.setAttribute('aria-pressed',!i);
+b.onclick=()=>{for(const o of $('lentes').children)o.setAttribute('aria-pressed',o===b);movel=!i;vista.classList.remove('vai');foto.src=src;foto.alt=alt;$('nome').textContent=nome;$('ctl').classList.toggle('fixa',!movel);movel?move(foto,atual):foto.style.transform='none'};$('lentes').append(b)});
+// setas: segure para mover, como no app
+function anda(b,passo){atual={x:limita(atual.x+b.dataset.x*passo),y:limita(atual.y+b.dataset.y*passo)};move(foto,atual)}
+document.querySelectorAll('.giro button').forEach(b=>{let r=0;const para=()=>{cancelAnimationFrame(r);r=0};
+b.onpointerdown=e=>{if(e.button)return;para();vista.classList.remove('vai');b.setPointerCapture(e.pointerId);let t=performance.now();const q=n=>{anda(b,Math.min(50,Math.max(0,n-t))/1600);t=n;r=requestAnimationFrame(q)};anda(b,.03);r=requestAnimationFrame(q)};
+b.onpointerup=b.onpointercancel=b.onlostpointercapture=para;b.oncontextmenu=e=>e.preventDefault();
+b.onclick=e=>{if(!e.detail){vista.classList.add('vai');anda(b,.15)}}});
+// posições
+const salvas=[['Portão',{x:0,y:.85}],['Esquina',{x:.62,y:.35}],['Carro',{x:1,y:1}],['Posição 4'],['Posição 5'],['Posição 6']];
+function desenha(n){const [nome,p]=salvas[n],m=mini(p&&'img/rua.webp',p);if(!p)m.textContent=n+1;const b=botao('pos',nome,m);b.disabled=!p;
+b.onclick=()=>{vista.classList.add('vai');atual={...p};move(foto,atual)};const v=$('posicoes').children[n];v?v.replaceWith(b):$('posicoes').append(b)}
+salvas.forEach((_,n)=>desenha(n));let vez=3;
+$('salvar').onclick=()=>{salvas[vez][1]={...atual};desenha(vez);vez=vez<5?vez+1:3};
+move(foto,atual);
+</script></body></html>
