@@ -22,6 +22,8 @@
 O oDavyy Cam mostra câmeras Wi-Fi XiongMai (as que usam o aplicativo iCSee) direto pela rede de casa,
 sem conta, sem nuvem e sem propaganda. Criado por [odavyyy](https://github.com/odavyyy).
 
+**Site, com uma prévia para mexer:** https://odavyyy.github.io/odavyy-cam/
+
 ## O que faz
 
 - Vídeo ao vivo em HD ou SD, com tela cheia e zoom na imagem
